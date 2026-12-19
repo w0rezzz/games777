@@ -1568,9 +1568,26 @@
     }
     function role(b){return state.mode==='hints'?rules['role'+b.index]||'human':'human';}
     function publicHand(b){return role(b)!=='blind' && (rules.view==='all'||rules.view==='custom'&&rules['show'+b.index]);}
+    function activeSeats(){
+        return state.boxes.filter(b=>b.enabled).map(b=>b.index);
+    }
+    function saveTable(){
+        const active=activeSeats();
+        rules.seats=active.length;
+        if(state.mode==='exam')return;
+        const view=state.mode==='builder'?preferences().view:rules.view;
+        try{localStorage.setItem('rp.party.v1',JSON.stringify({...rules,view,active}));}catch{}
+    }
+    function selectedSeats(){
+        const count=Number(el('seats').value);
+        const ids=activeSeats().slice(0,count);
+        for(let i=0;i<5 && ids.length<count;i++)if(!ids.includes(i))ids.push(i);
+        return ids;
+    }
     function updateSeats(){
+        const selected=selectedSeats();
         Array.from(el('players').children).forEach((row,i)=>{
-            row.style.display=state.mode==='builder'||i>=+el('seats').value?'none':'flex';
+            row.style.display=state.mode==='builder'||!selected.includes(i)?'none':'flex';
             el('show'+i).disabled=el('view').value!=='custom';
         });
     }
@@ -1668,7 +1685,7 @@
         try { return JSON.parse(localStorage.getItem('rp.party.v1')) || {}; } catch { return {}; }
     }
     window.configureParty = function() {
-        const saved = preferences();
+        const saved = {...rules,seats:activeSeats().length};
         for(const k of Object.keys(defaults)) {
             const field = el(k);
             field.value = saved[k] ?? defaults[k];
@@ -1684,9 +1701,10 @@
     el('partyForm').onsubmit = e => {
         e.preventDefault();
         for(const k of Object.keys(defaults)) rules[k] = typeof defaults[k]==='number' ? +el(k).value : el(k).value;
-        try { localStorage.setItem('rp.party.v1',JSON.stringify({...rules,view:state.mode==='builder' ? preferences().view : rules.view})); } catch {}
+        const selected=selectedSeats();
         el('party').close();abandonRound();
-        state.boxes.forEach(b=>b.enabled=b.index<rules.seats);
+        state.boxes.forEach(b=>b.enabled=selected.includes(b.index));
+        saveTable();
         rotation=0;
         applyRules();
         if(state.mode==='builder') setupBuilderBoard(); else dealNewHand();
@@ -1787,7 +1805,9 @@
             }
         }
         if(mode==='builder') rules.view='all';
-        state.boxes.forEach(b=>b.enabled=b.index<rules.seats);
+        const active=mode==='exam'?null:preferences().active;
+        const valid=Array.isArray(active)&&active.length===rules.seats&&new Set(active).size===rules.seats&&active.every(i=>Number.isInteger(i)&&i>=0&&i<5);
+        state.boxes.forEach(b=>b.enabled=valid?active.includes(b.index):b.index<rules.seats);
         applyRules();
         document.getElementById('menu-screen').classList.add('hidden');
         document.getElementById('game-screen').classList.remove('hidden');
@@ -2518,6 +2538,7 @@
             toggleBtn.onclick = () => {
                 if(toggleBtn.disabled)return;
                 box.enabled = !box.enabled;
+                saveTable();
                 if (state.mode === 'builder') {
                 if (state.phase === 'decision_boxes') fillBuilderBoxes(); else setupBuilderBoard();
                 } else dealNewHand();
