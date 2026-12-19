@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Русский Покер — EV Тренажёр (v4.1)</title>
+    <title>Русский Покер — EV Тренажёр (v5)</title>
     <style>
         :root {
             --bg-app: #060913;
@@ -632,7 +632,7 @@
     <section id="menu-screen" class="hidden">
         <div class="menu-header">
             <h1 class="menu-title">Русский Покер — EV Тренажёр</h1>
-            <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v4.1 · настройки партии · конструктор раздач</p>
+            <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v5 · настройки партии · конструктор раздач</p>
             <p class="menu-subtitle">
                 1 дилер и от 1 до 5 активных боксов • Полный цикл раздачи: обмены (1–5 карт), 6-я карта, страховка и докуп игры дилеру
             </p>
@@ -685,6 +685,7 @@
                 <div class="stat-chip">Точность: <strong class="mono" id="stat-accuracy">100%</strong></div>
                 <div class="stat-chip">Потери EV: <strong class="mono" id="stat-ev-loss" style="color:#fb7185;">0.00 A</strong></div>
                 <button class="btn" onclick="resetSessionStats()" title="Обнулить статистику сессии">🔄 Сброс</button>
+<button class="btn" id="backMove">↶ Ход</button><button class="btn" id="replay">Повтор</button><button class="btn" id="progressBtn">Динамика</button>
                 <button class="btn" onclick="openModal('history-modal')">📊 Разбор ходов</button>
                 <button class="btn" onclick="openModal('leaks-modal')">🩺 Лики</button>
                 <button class="btn" onclick="openModal('rules-modal')">📘 Правила</button>
@@ -711,9 +712,11 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
 <strong>Выберите место и карту. Подчёркнутые карты меняются местами. После первого действия расклад фиксируется.</strong>
 <div class="partyRow"><button class="btn" id="undoEdit">↶ Отменить</button><button class="btn" id="mixHand">Случайная рука</button><button class="btn" id="saveHand">Сохранить</button><button class="btn" id="loadHand">Загрузить</button><span id="layoutNote"></span></div>
+<div class="partyRow"><button class="btn" id="lock">Закрепить место</button><label><input id="future" type="checkbox"> Показать план выдачи</label></div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;" id="builder-target-buttons"></div>
                     </div>
                     <div class="builder-grid" id="builder-deck-grid"></div>
+<details><summary style="cursor:pointer;margin:10px 0">Код сценария · импорт и экспорт</summary><p>Д1–Д4 — закрытые карты дилера, затем добор по порядку. Подсказки не используют план. При докупе дилер берёт следующую свободную карту. Код хранит порядок всех карт и число боксов. Настройки стола выбираются отдельно.</p><textarea id="scenario" rows="3"></textarea><div class="partyRow"><button class="btn" id="exportGame">Создать код</button><button class="btn" id="importGame">Применить код</button></div></details>
                 </div>
 
                 <!-- INSURANCE RULE -->
@@ -798,7 +801,9 @@
             <p><strong>1. Базовые ставки:</strong> Каждый активный бокс ставит <strong>Анте (1 A)</strong>. Если вы сделали обмен или купили 6-ю карту (<strong>+1 A</strong>), а затем сбросили, суммарная потеря по боксу составляет <strong>−2.00 A</strong> (1 A Анте + 1 A за обмен).</p>
                 <p><strong>2. Квалификация дилера:</strong> У дилера «есть игра», если его комбинация не младше <strong>Туз-Король (AK)</strong>.</p>
                 <p><strong>3. Докуп игры дилеру (за 1 A):</strong> Если у дилера «Нет игры», а у вас есть оплачиваемая комбинация (обычно от Сета/Стрита и выше), вы можете за <strong>1 A</strong> заменить старшую карту дилера из колоды. Если у дилера соберётся игра младше вашей — вы получите выплату по таблице за Бет вместо 1 A по Анте; если у дилера снова «Нет игры» — Анте не оплачивается (0 A, минус 1 A за докуп); если дилер переедет вашу руку — вы проиграете Анте + Бет + 1 A за докуп.</p>
-                <p><strong>4. Страховка от «Нет игры»:</strong> Условия зависят от казино (может не быть вовсе или начинаться от Сета / Стрита) — задаются переключателем «Страховка в казино» над кнопками хода. Оплачивается <strong>1:1</strong> при «Нет игры» дилера. Плюсова на дистанции при <span class="mono">P(Нет игры) &gt; 50%</span>.</p>
+                <p><strong>4. Страховка.</strong> Оплата 1 к 1 при отсутствии игры до докупа. Возврат при ничьей или поражении и предел ставки зависят от выбранных настроек.</p>
+                <p>При двойной выплате вторая комбинация должна использовать новую значащую карту. Кикеры не считаются. На пяти картах дополнительно оплачивается только АК. Для сравнения с дилером берётся сильнейшая рука. В настройках можно включить оплату анте при победе и один бесплатный повтор замены при том же ранге без игры.</p>
+                <p>Тёмный бокс автоматически ставит бет до просмотра, без обмена и докупа. Бот EV следует подсказке, осторожный бот выбирает между бетом и фолдом. Балансы ведутся в анте. Цена анте переводит результат в фишки по текущему курсу. Повтор и отмена откатывают статистику.</p>
                 <p><strong>5. Таблица выплат по Бету (2 A):</strong> Роял-флеш 100:1, Стрит-флеш 50:1, Каре 20:1, Фулл-хаус 7:1, Флеш 5:1, Стрит 4:1, Сет 3:1, Две пары 2:1, Пара / AK 1:1.</p>
             </div>
         </div>
@@ -820,17 +825,33 @@
 #builder-deck-grid button{padding:7px 0;font-size:clamp(10px,2.7vw,15px)}
 #builder-deck-grid .taken{background:#334155;text-decoration:underline}
 #builder-panel .partyRow{margin:10px 0;gap:6px}
+#party{max-height:88vh;overflow:auto}#players .partyRow{margin:8px 0}
+#progressDlg{width:min(94vw,640px);margin:auto;border-radius:20px;padding:22px;border:1px solid #37526a;background:#101d31;color:#ebf6ff}
+#progressDlg::backdrop{background:#060d19cb}
+#progressDlg svg{width:100%;margin:12px 0;background:#0a1424;border-radius:12px}
+#progressDlg p, #progressDlg h3{margin:12px 0}
+#builder-target-buttons .locked{outline:2px solid #fbbf24}
+#scenario{width:100%;background:#0b1528;color:#bbf7d0;padding:10px;border:1px solid #334155;border-radius:8px;user-select:text}
+@media(prefers-reduced-motion:no-preference){.dealt{animation:dealIn .28s ease-out both}@keyframes dealIn{from{transform:translateY(-13px);opacity:0}to{transform:none;opacity:1}}}
 </style>
+<dialog id="progressDlg"><form method="dialog"><button class="btn" style="float:right">Закрыть</button></form><h3>Динамика сессии</h3><div id="trends"></div><button class="btn btn-emerald" id="drill">Повторить сложную раздачу</button></dialog>
 <dialog id="party"><form id="partyForm">
 <h2>Настройки партии</h2>
 <label>Боксы<select id="seats"></select></label>
-<label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option></select></label>
+<label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option><option value="custom">По боксам</option></select></label>
 <label>Порядок хода<select id="order"><option value="next">По очереди →</option><option value="back">В обратном порядке</option><option value="rotate">Смена первого каждую сдачу</option><option value="random">Случайный</option><option value="free">Выбираю сам</option></select></label>
 <label>Максимум карт на обмен<select id="limit"></select></label>
 <label>Шестая карта<select id="six"><option value="1">Разрешена</option><option value="0">Нет</option></select></label>
 <label>Докуп дилеру<select id="buy"><option value="1">От АК</option><option value="4">От сета</option><option value="5">От стрита</option><option value="11">Нет</option></select></label>
 <label>Страховка<select id="cover"><option value="5">От стрита</option><option value="4">От сета</option><option value="0">Нет</option></select></label>
 <label>Подсказки EV<select id="tips"><option value="1">Показывать</option><option value="0">Скрыть</option></select></label>
+<label>Выплаты<select id="double"><option value="1">До двух комбинаций</option><option value="0">Только старшая</option></select></label>
+<label>Анте при победе над игрой<select id="ante"><option value="0">Возврат</option><option value="1">Оплата 1 к 1</option></select></label>
+<label>Совпал ранг при докупе<select id="retry"><option value="1">Повторить один раз без игры</option><option value="0">Оставить карту</option></select></label>
+<label>Страховка при ничьей или поражении<select id="returnIns"><option value="1">Возвращать</option><option value="0">Списывать</option></select></label>
+<label>Предел страховки<select id="insCap"><option value="2">Вся выплата по бету</option><option value="1">Половина выплаты</option></select></label>
+<label>Цена анте в фишках<select id="unit"><option>1</option><option>5</option><option>10</option><option>25</option><option>50</option><option>100</option><option>500</option></select></label>
+<h3 style="width:100%">Участники · свободная игра</h3><div id="players" style="width:100%"></div>
 <p id="partyInfo"></p>
 <button class="btn btn-emerald">Начать новую раздачу</button><button type="button" class="btn" onclick="this.closest('dialog').close()">Отмена</button>
 </form></dialog>
@@ -1033,19 +1054,31 @@
         };
     }
 
-    function evaluateRussianHand(cards) {
-        if (cards.length <= 5) {
-            const ev = evaluate5Cards(cards);
-            return { primary: ev, totalPayout: ev.payout };
-        }
-        let best = null;
-        for (let skip = 0; skip < cards.length; skip++) {
-            const sub = cards.filter((_, idx) => idx !== skip);
-            const ev = evaluate5Cards(sub);
-            if (!best || ev.score > best.score) best = ev;
-        }
-        return { primary: best, totalPayout: best.payout };
+    function significant(cards,rank){
+        if(rank===1)return cards.filter(c=>c.rank>=13);
+        if([2,3,4,8].includes(rank))return cards.filter(c=>cards.some(d=>d!==c && c.rank===d.rank));
+        return rank?cards:[];
     }
+    function evaluateRussianHand(cards){
+        const hands=cards.length===5?[cards]:cards.map((_,i)=>cards.filter((_,k)=>i!==k));
+        const ranked=hands.map(h=>({h,e:evaluate5Cards(h)})).sort((a,b)=>b.e.score-a.e.score);
+        const {h,e:primary}=ranked[0];
+        let second=null;
+        if(rules.double && primary.rank){
+            const used=new Set(significant(h,primary.rank));
+            if(cards.length===6){
+                second=ranked.slice(1).find(x=>significant(x.h,x.e.rank).some(c=>!used.has(c)))?.e || null;
+            }
+            if(!second && cards.some(c=>c.rank===14) && cards.some(c=>c.rank===13)
+                && cards.some(c=>c.rank>=13&&!used.has(c))){
+                second={rank:1,name:HAND_NAMES[1],payout:1};
+            }
+        }
+        return {primary,second,totalPayout:primary.payout+(second?.payout||0)};
+    }
+    function winPay(p){return rules.ante+2*p.totalPayout;}
+    function insLimit(p){return p.totalPayout*rules.insCap;}
+    function insRate(ng,lossTie){return 2*ng-1+(rules.returnIns?lossTie:0);}
 
     /* ==================== ACCURATE MONTE CARLO & EV ENGINE ==================== */
     function formatEV(val) {
@@ -1122,29 +1155,90 @@
     function upperBound(a, x) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; }
 
     // EV бета (2 A) для руки; sunk = Анте + уже уплаченный обмен
-    function handBetEV(dist, cards, sunk) {
-        const p = evaluateRussianHand(cards);
-        const extra = Math.max(0, sunk - 1.0);
-        const N = dist.total, S = dist.scores;
-        const lt = lowerBound(S, p.primary.score), le = upperBound(S, p.primary.score);
-        const pNG = dist.noGame / N, pWin = lt / N, pTie = (le - lt) / N, pLose = (S.length - le) / N;
-        return pNG * (1 - extra)
-             + pWin * (1 + 2 * p.totalPayout - extra)
-             + pTie * (-extra)
-             + pLose * (-(3 + extra));
+    // Sample complete dealer branches once. Reject conflicts with each possible draw.
+    function branches(up,deck){
+        const rng=createSeededRng(hashCardsSeed([up,...deck],723));
+        const rows=[];
+        const count=Math.min(1200,combCount(deck.length,4));
+        function add(four){
+            const hand=[up,...four], e=evaluate5Cards(hand);
+            let low=0,high=0;
+            for(const c of four){if(c.n<26)low|=1<<c.n;else high|=1<<(c.n-26);}
+            const row={low,high,score:e.rank?e.score:0,alts:[],again:0};
+            if(!e.rank && rules.buy<=10){
+                const top=hand.reduce((a,b)=>a.rank>b.rank?a:b);
+                const rest=hand.filter(c=>c!==top);
+                for(const c of deck)if(!four.includes(c)){
+                    const d=evaluate5Cards([...rest,c]);
+                    row.alts[c.n]=d.rank?d.score:rules.retry&&c.rank===top.rank?-1:0;
+                }
+            }
+            if(row.alts.length){
+                row.scores=row.alts.filter(v=>v>0).sort((a,b)=>a-b);
+                row.again=row.alts.filter(v=>v===-1).length;
+            }
+            row.remaining=deck.length-4;
+            rows.push(row);
+        }
+        if(count<1200)forEachCombo(deck,4,h=>add(h.slice()));
+        else for(let i=0;i<count;i++)add(pickRandomCardsSeeded(deck,4,rng));
+        return rows;
     }
-
-    function evaluateSpecificExchange(boxCards, dropIdx, dist, deck) {
-        const kept = boxCards.filter((_, i) => !dropIdx.includes(i));
-        const mask = dropIdx.reduce((a, i) => a | (1 << i), 0);
-        const rng = createSeededRng(hashCardsSeed(boxCards, mask * 7919));
-        let sum = 0, n = 0;
-        forDraws(deck, dropIdx.length, rng, d => {
-            // видя добор, игрок выбирает лучшее из фолда (−2) и бета — это реальная ценность опциона
-            sum += Math.max(-2.0, handBetEV(dist, kept.concat(d), 2.0));
+    function continuation(p,draw,rows,exact){
+        let low=0,high=0;
+        for(const c of draw){if(c.n<26)low|=1<<c.n;else high|=1<<(c.n-26);}
+        let n=0,ng=0,win=0,lose=0,gain=0;
+        const score=p.primary.score,paid=winPay(p);
+        for(const r of rows){
+            if((r.low&low)||(r.high&high))continue;
             n++;
-        });
-        return sum / n;
+            if(r.score){
+                if(score>r.score)win++;else if(score<r.score)lose++;
+                continue;
+            }
+            ng++;
+            if(p.primary.rank<rules.buy)continue;
+            const m=r.remaining-draw.length;
+            if(m<=0)continue;
+            let repeats=r.again;
+            const below=lowerBound(r.scores,score);
+            let sum=below*paid-3*(r.scores.length-upperBound(r.scores,score));
+            for(const card of draw){
+                const v=r.alts[card.n];
+                if(v===-1)repeats--;
+                else if(v>0)sum-=v<score?paid:v>score?-3:0;
+            }
+            if(m)gain+=Math.max(0,sum/m*(1+(m>1?repeats/(m-1):0))-2);
+        }
+        if(!n)throw Error("Недостаточно исходов");
+        let noGame=ng/n,w=win/n,l=lose/n;
+        if(exact){
+            noGame=exact.noGame/exact.total;
+            w=lowerBound(exact.scores,score)/exact.total;
+            l=(exact.scores.length-upperBound(exact.scores,score))/exact.total;
+        }
+        const rate=insRate(noGame,1-noGame-w);
+        const insurance=rules.cover && p.primary.rank>=rules.cover?Math.max(0,rate)*insLimit(p):0;
+        const bonus=ng?gain/ng*noGame:0;
+        return {value:noGame+w*paid-3*l+bonus+insurance,rate,insurance,bonus};
+    }
+    function forecast(cards,drop,deck,rows,six=false){
+        const keep=cards.filter((_,i)=>!drop.includes(i));
+        const rng=createSeededRng(hashCardsSeed(cards,drop.reduce((s,i)=>s+(1<<i),0)+93));
+        const hist=Array(11).fill(0),outs=[];
+        const original=evaluateRussianHand(cards);
+        let sum=0,n=0;
+        const k=six?1:drop.length;
+        function visit(draw){
+            const p=evaluateRussianHand(keep.concat(draw));
+            hist[p.primary.rank]++;n++;
+            if(k===1&&(p.primary.score>original.primary.score||p.totalPayout>original.totalPayout))outs.push(draw[0].label);
+            sum+=Math.max(-2,continuation(p,draw,rows).value-1);
+        }
+        const total=combCount(deck.length,k);
+        if(total<=1200)forEachCombo(deck,k,visit);
+        else for(let i=0;i<1200;i++)visit(pickRandomCardsSeeded(deck,k,rng));
+        return {ev:sum/n,hist,outs,n,total};
     }
 
     function analyzeBoxDecisions(box, dealerUpCard, excludeIds) {
@@ -1153,9 +1247,12 @@
         const dead = new Set([...excludeIds, ...box.cards.map(c => c.id)]);
         const dist = buildDealerDist(dealerUpCard, dead);
         const deck = FULL_DECK.filter(c => c.id !== dealerUpCard.id && !dead.has(c.id));
-
+        deck.forEach((c,i)=>c.n=i);
+        const rows=branches(dealerUpCard,deck);
+        const cont=continuation(evaluateRussianHand(box.cards),[],rows,dist);
+        let six=null;
         const evFold = -sunkCost;
-        const evBet = handBetEV(dist, box.cards, sunkCost);
+        const evBet=cont.value-box.exchangePaid;
         const actions = [
             { type: 'fold', label: `Сбросить (${formatEV(evFold)})`, ev: evFold },
             { type: 'bet', label: 'Бет 2 A (Играть)', ev: evBet }
@@ -1164,9 +1261,10 @@
         let evBuy6 = -999, allExchanges = [], bestExchange = null;
         if (!box.hasExchangedOrBought && box.cards.length === 5) {
             if(rules.six && drawLimit()>0){
-            let s6 = 0;
-            for (const extra of deck) s6 += Math.max(-2.0, handBetEV(dist, [...box.cards, extra], 2.0));
-            evBuy6 = deck.length ? s6 / deck.length : -2.0;
+            six=forecast(box.cards,[],deck,rows,true);
+            evBuy6=six.ev;
+
+
             actions.push({ type: 'buy6', label: 'Купить 6-ю карту (−1 A)', ev: evBuy6 });
             }
             for (const dropIdx of ALL_EXCHANGE_SUBSETS) {
@@ -1174,7 +1272,7 @@
                 allExchanges.push({
                     dropIndices: dropIdx,
                     dropLabels: dropIdx.map(i => box.cards[i].label).join(', '),
-                    ev: evaluateSpecificExchange(box.cards, dropIdx, dist, deck)
+                ...forecast(box.cards,dropIdx,deck,rows)
                 });
             }
             allExchanges.sort((a, b) => b.ev - a.ev);
@@ -1185,6 +1283,7 @@
         actions.sort((a, b) => b.ev - a.ev);
         return {
             evFold, evBet, evBuy6, allExchanges, bestExchange,
+            six,rate:cont.rate,insurance:cont.insurance,bonus:cont.bonus,
             dealerNoGameProb: dist.noGame / dist.total,
             actions, bestAction: actions[0]
         };
@@ -1206,17 +1305,23 @@
         const totalExtra = extra + 1.0;
 
         let sum = 0, stillNG = 0, lose = 0, win = 0;
-        for (const nc of remDeck) {
-            const d = evaluate5Cards([...kept4, nc]);
-            if (d.rank === 0) { stillNG++; sum += -totalExtra; }
-            else if (pEval.primary.score > d.score) { lose++; sum += 1.0 + 2.0 * pEval.totalPayout - totalExtra; }
-            else if (pEval.primary.score < d.score) { win++; sum += -(3.0 + totalExtra); }
-            else sum += -totalExtra;
+        function add(d,w){
+            if(!d.rank){stillNG+=w;sum-=totalExtra*w;}
+            else if(pEval.primary.score>d.score){lose+=w;sum+=(winPay(pEval)-totalExtra)*w;}
+            else if(pEval.primary.score<d.score){win+=w;sum-=(3+totalExtra)*w;}
+            else sum-=totalExtra*w;
         }
+        for(const nc of remDeck){
+            const d=evaluate5Cards([...kept4,nc]);
+            if(rules.retry && !d.rank && nc.rank===replacedCard.rank && remDeck.length>1){
+                for(const x of remDeck)if(x!==nc)add(evaluate5Cards([...kept4,x]),1/(remDeck.length-1));
+            }else add(d,1);
+        }
+
         const n = Math.max(1, remDeck.length), evBuy = sum / n;
         return {
             replacedCard, evNoBuy, evBuy, diff: evBuy - evNoBuy,
-            shouldBuy: evBuy > evNoBuy + 0.02,
+            shouldBuy:evBuy>evNoBuy,
             probStillNoGame: stillNG / n, probQualifyAndLose: lose / n, probQualifyAndWin: win / n
         };
     }
@@ -1238,9 +1343,10 @@
         state.phase = 'decision_boxes';
         state.activeBoxIndex=makeQueue();
         undo=[];state.builderTarget=0;el('layoutNote').textContent='';
-        state.boxes.forEach(b=>{b.buyAnswered=false;b.pending=null;});
+        state.boxes.forEach(b=>{b.buyAnswered=false;b.pending=null;b.openEV=null;});
         conceal();
         rebuildBuilderDeck();
+        newRound();
         recomputeActiveBoxEV();
 
         renderAll();
@@ -1266,16 +1372,16 @@
 
     function calculateInsuranceBreakdown(box, dealerUpCard, excludeIds = new Set()) {
         const pEval = evaluateRussianHand(box.cards);
-        const maxIns = pEval.totalPayout * 2;
-        const candidates = [0, 0.5, 1.0, 2.0, Math.min(4.0, maxIns)]
+        const maxIns=insLimit(pEval);
+        const candidates = [0, maxIns, 0.5, 1.0, 2.0, Math.min(4.0, maxIns)]
             .filter((v, i, a) => v >= 0 && v <= maxIns + 1e-9 && a.indexOf(v) === i);
 
         const noGameProb = box.evData ? box.evData.dealerNoGameProb : 0.45;
         const qualifyProb = 1 - noGameProb;
 
         const evaluatedOptions = candidates.map(insAnte => {
-            const pureInsEV = insAnte * (2.0 * noGameProb - 1.0);
-            const evWithBetAndIns = (box.evData ? box.evData.evBet : 0) + pureInsEV;
+            const pureInsEV=insAnte*box.evData.rate;
+            const evWithBetAndIns=box.evData.evBet-box.evData.insurance+pureInsEV;
             return {
                 insAnte,
                 pureInsEV,
@@ -1287,11 +1393,7 @@
         const bestOption = evaluatedOptions[0] || { insAnte: 0, pureInsEV: 0, evWithBetAndIns: 0 };
 
         let verdict = '';
-        if (pureInsEVPositive(noGameProb)) {
-            verdict = `Нет игры дилера (~${(noGameProb * 100).toFixed(0)}%) делает страховку плюсовой (+EV). Оптимально поставить <strong>${bestOption.insAnte.toFixed(1)} A</strong>.`;
-        } else {
-            verdict = `При вероятности «Нет игры» ~${(noGameProb * 100).toFixed(0)}% страховка имеет отрицательное EV (${formatEV(pureInsEVForUnit(noGameProb))} на 1 A). Без страховки выгоднее на дистанции.`;
-        }
+        verdict='EV за 1 A: '+formatEV(box.evData.rate)+'. '+(bestOption.insAnte?'Оптимально '+bestOption.insAnte+' A.':'Можно обойтись без страховки.');
 
         return {
             maxIns,
@@ -1309,7 +1411,7 @@
             badFold: { count: 0, loss: 0, title: 'Ошибочный фолд плюсовой руки', tip: 'Проверяйте эквити против открытой карты дилера — часто AK и слабые пары выгоднее играть бетом.' },
             badCall: { count: 0, loss: 0, title: 'Минусовой бет со слабой рукой', tip: 'Мусорные руки без дро против сильной карты дилера лучше сбрасывать или менять.' },
             missedExchange: { count: 0, loss: 0, title: 'Неоптимальный обмен / 6-я карта', tip: 'Не разбивайте готовую пару ради кикера, если только нет сильного стрит/флеш-дро; сравнивайте обмен с фолдом.' },
-            badInsurance: { count: 0, loss: 0, title: 'Ошибки при страховке от «Нет игры»', tip: 'Страховка 1:1 плюсова только когда вероятность «Нет игры» у дилера превышает 50%.' },
+            badInsurance: {count:0,loss:0,title:'Страховка',tip:'Сопоставьте шанс отсутствия игры с риском списания страховки при выбранном правиле возврата.'},
             badBuyDealer: { count: 0, loss: 0, title: 'Ошибки при докупе игры дилеру (за 1 A)', tip: 'Докупайте игру дилеру от Стрита (4:1) и Сета (3:1), когда вероятность того, что дилер соберёт младшую игру, окупает риск его переезда.' }
         };
     }
@@ -1354,8 +1456,103 @@
 
     initBoxes();
     const el = id => document.getElementById(id);
-    const defaults = {seats:3,view:'all',order:'next',limit:5,six:1,buy:1,cover:5,tips:1};
+    const defaults = {seats:3,view:'all',order:'next',limit:5,six:1,buy:1,cover:5,tips:1,double:1,ante:0,retry:1,returnIns:1,insCap:2,unit:1};
     let rules = {...defaults}, queue = [], rotation = 0, undo = [];
+    const engineText=document.currentScript.textContent;
+    const engine=engineText.slice(engineText.indexOf('const SUITS ='),engineText.indexOf('function rebuildBuilderDeck'));
+    let worker=null,request=0,botTimer,marks=[],startPoint=null,series=[],practice=[],inMenu=true;
+    const balances=Array(5).fill(0);
+    for(let i=0;i<5;i++){
+        defaults['role'+i]='human';defaults['show'+i]=0;
+        el('players').insertAdjacentHTML('beforeend','<div class="partyRow"><b>№ '+(i+1)+'</b><label>Игрок<select id="role'+i+'"><option value="human">Человек</option><option value="blind">Тёмный · автобет</option><option value="ev">Бот · по EV</option><option value="safe">Бот · без обмена</option></select></label><label>Видимость по боксам<select id="show'+i+'"><option value="0">Личная</option><option value="1">Для всех</option></select></label></div>');
+    }
+    function role(b){return state.mode==='hints'?rules['role'+b.index]||'human':'human';}
+    function publicHand(b){return role(b)!=='blind' && (rules.view==='all'||rules.view==='custom'&&rules['show'+b.index]);}
+    function updateSeats(){
+        Array.from(el('players').children).forEach((row,i)=>{
+            row.style.display=state.mode==='builder'||i>=+el('seats').value?'none':'flex';
+            el('show'+i).disabled=el('view').value!=='custom';
+        });
+    }
+    el('view').onchange=el('seats').onchange=updateSeats;
+    let locks=new Set(),motion=false;
+    function cancelWork(){
+        request++;worker?.terminate();worker=null;clearTimeout(botTimer);
+    }
+    function capture(){
+        const {history,...round}=state;
+        return structuredClone({round,queue,rules,balances,locks,h:history.length,s:series.length});
+    }
+    function newRound(){
+        cancelWork();locks.clear();marks=[];motion=true;
+        startPoint=capture();
+    }
+    function checkpoint(){
+        if(state.mode==='exam')return;
+        if(!marks.length){
+            startPoint=capture();
+            for(const b of startPoint.round.boxes){b.selectedCardIndices.clear();b.insuranceAnte=0;}
+        }
+        marks.push(capture());
+    }
+    function restore(point,lesson=false){
+        if(!point)return;
+        cancelWork();
+        const p=structuredClone(point);
+        if(lesson){
+            for(const k of ['bankrollAnte','decisionsTotal','decisionsOptimal','totalEVLossAnte','leaks'])p.round[k]=state[k];
+            p.round.handNumber=state.handNumber+1;
+            p.round.mode='hints';p.rules.tips=1;
+            queue=p.queue;rules=p.rules;
+            for(const b of p.round.boxes)if(b.status==='playing')rules['role'+b.index]='human';
+            el('current-mode-badge').textContent='Тренировка ошибок';
+        }else{
+            state.history.splice(0,Math.max(0,state.history.length-p.h));
+            series.length=Math.min(series.length,p.s);
+            balances.splice(0,5,...p.balances);
+        }
+        Object.assign(state,p.round);queue=p.queue;rules=p.rules;locks=p.locks;
+        if(lesson){marks=[];startPoint=capture();}
+        applyRules();
+        if(state.phase==='decision_boxes')recomputeActiveBoxEV();
+        if(getActiveBox())conceal();
+        renderAll();
+    }
+    el('backMove').onclick=()=>{let p=marks.pop();while(p&&marks.length&&p.round.activeBoxIndex>=0&&role(p.round.boxes[p.round.activeBoxIndex])!=='human')p=marks.pop();restore(p);};
+    el('replay').onclick=()=>{marks=[];restore(startPoint);};
+    el('progressBtn').onclick=()=>{
+        const a=[[0,0],...series],min=Math.min(...a.flat()),max=Math.max(min+1,...a.flat());
+        const y=v=>145-125*(v-min)/(max-min);
+        const line=(i,color)=>'<polyline stroke="'+color+'" fill="none" stroke-width="2.5" points="'+a.map((v,k)=>(12+490*k/Math.max(1,a.length-1))+','+y(v[i])).join(' ')+'"/>';
+        el('trends').innerHTML='<p>'+series.length+' завершённых раздач</p><svg viewBox="0 0 520 165"><path stroke="#475569" d="M12 '+y(0)+'h490"/>'+line(0,'#34d399')+line(1,'#fb7185')+'</svg><p style="color:#34d399">Баланс '+formatEV(state.bankrollAnte)+'</p><p style="color:#fb7185">Потери EV '+state.totalEVLossAnte.toFixed(2)+' A</p><p>'+balances.map((v,i)=>'№'+(i+1)+' · '+v.toFixed(1)+' A').join('　')+'</p>';
+        el('drill').disabled=!practice.length||state.phase!=='showdown'||state.mode==='exam';
+        el('progressDlg').showModal();
+    };
+    el('drill').onclick=()=>{
+        const item=practice.sort((a,b)=>b.lost-a.lost).shift();
+        el('progressDlg').close();if(item)restore(item.point,true);
+    };
+    function afterPaint(){
+        const b=getActiveBox();
+        el('backMove').disabled=!marks.length||state.mode==='exam';
+        el('replay').disabled=!marks.length||state.mode==='exam';
+        if(motion){
+            el('boxes-container').querySelectorAll('.card').forEach((c,i)=>{c.classList.add('dealt');c.style.animationDelay=(i*9)+'ms';});
+            motion=false;
+        }
+        clearTimeout(botTimer);
+        if(inMenu||!b||role(b)==='human'||role(b)==='blind')return;
+        if(state.phase==='buy_dealer_stage'){
+            botTimer=setTimeout(()=>handleBuyDealerDecision(role(b)==='ev'&&b.buyDealerData.shouldBuy),480);
+        }else if(state.phase==='decision_boxes' && b.evData){
+            botTimer=setTimeout(()=>{
+                const best=role(b)==='ev'?b.evData.bestAction:b.evData.actions.find(a=>['bet','fold'].includes(a.type));
+                b.selectedCardIndices=new Set(best.dropIndices||[]);
+                if(best.type==='bet'&&b.evData.insurance>0)b.insuranceAnte=insLimit(evaluateRussianHand(b.cards));
+                handlePlayerAction(best.type);
+            },480);
+        }
+    }
     for (let i=0;i<=5;i++) {
         if(i) el('seats').add(new Option(i,i));
         el('limit').add(new Option(i || 'Нет',i));
@@ -1375,7 +1572,7 @@
         if(builder) el('view').value='all';
         el('partyInfo').textContent = (builder ? 'В редакторе видны все руки. ' : 'Один экран. В закрытой игре передавайте устройство после каждого хода. ') +
             'Настройки сохраняются в браузере. Новая сдача заменит текущую. Резерв дилера ограничивает обмен в конце колоды.';
-        el('party').showModal();
+        updateSeats();        el('party').showModal();
     };
     el('partyForm').onsubmit = e => {
         e.preventDefault();
@@ -1400,7 +1597,7 @@
         return queue[0];
     }
     function conceal(){
-        if(rules.view==='own' && queue.length>1){
+        if(rules.view!=='all' && queue.length>1 && role(getActiveBox())==='human' && !el('pass').open){
             el('nextSeat').textContent='Передайте устройство игроку №'+(state.activeBoxIndex+1);
             el('pass').showModal();
         }
@@ -1408,16 +1605,21 @@
     function reservedDraws(){
         return state.boxes.reduce((sum,b)=>sum+(b.pending?.length||0),0);
     }
-    function drawLimit(){return Math.max(0,state.deck.length-reservedDraws()-4-Number(rules.buy<=10));}
+    function drawLimit(){return Math.max(0,state.deck.length-reservedDraws()-4-(rules.buy<=10?1+rules.retry:0));}
     function maxSwap(){return Math.min(drawLimit(),rules.limit);}
     function visibleIds(){
-        if(rules.view==='all') return getAllKnownCardIds();
-        const b=getActiveBox();
-        return new Set([...state.dealerCards,...b.cards,...b.discarded].map(c=>c.id));
+        const ids=new Set(state.dealerCards.map(c=>c.id));
+        for(const b of state.boxes)if(b.enabled && (b===getActiveBox() || publicHand(b))){
+            for(const c of [...b.cards,...b.discarded])ids.add(c.id);
+        }
+        return ids;
+
+
     }
-    function eligible(b){return b.enabled && b.status==='bet' && !b.buyAnswered && evaluateRussianHand(b.cards).primary.rank>=rules.buy;}
+    function eligible(b){return role(b)!=='blind'&&b.enabled && b.status==='bet' && !b.buyAnswered && evaluateRussianHand(b.cards).primary.rank>=rules.buy;}
     function editable(){return state.mode==='builder' && state.phase==='decision_boxes' && !state.currentHandSteps.length;}
     function selectSeat(index){
+        if(!state.boxes[index]?.enabled)return;
         if(rules.order!=='free' || state.phase!=='decision_boxes' || state.boxes[index].status!=='playing') return;
         state.activeBoxIndex=index;
         conceal();
@@ -1458,6 +1660,7 @@
     window.startMode = function(mode) {
         state.mode = mode;
         rules={...defaults}; rotation=0;
+        inMenu=false;
         if(mode!=='exam') {
             const saved=preferences();
             for(const k of Object.keys(defaults)){
@@ -1488,6 +1691,7 @@
     };
 
     window.returnToMenu = function() {
+        inMenu=true;cancelWork();
         document.getElementById('game-screen').classList.add('hidden');
         document.getElementById('menu-screen').classList.remove('hidden');
     };
@@ -1509,6 +1713,7 @@
 
     window.resetSessionStats = function() {
         state.bankrollAnte = 0;
+        balances.fill(0);series=[];practice=[];
         state.decisionsTotal = 0;
         state.decisionsOptimal = 0;
         state.totalEVLossAnte = 0;
@@ -1547,7 +1752,7 @@
             b.evData = null;
             b.buyDealerData = null;
             b.resultText = ''; b.discarded = []; if (b.enabled) { b.cards = [state.deck.pop(), state.deck.pop(), state.deck.pop(), state.deck.pop(), state.deck.pop()];
-                b.status = 'playing';
+                b.status=role(b)==='blind'?'bet':'playing';
             } else {
                 b.cards = [];
                 b.status = 'waiting';
@@ -1555,9 +1760,12 @@
         }
 
         state.phase = 'decision_boxes';
-        state.activeBoxIndex=makeQueue();
+        makeQueue();
+        state.activeBoxIndex=queue.find(i=>state.boxes[i].status==='playing')??-1;
         undo=[];state.builderTarget=0;el('layoutNote').textContent='';
-        state.boxes.forEach(b=>{b.buyAnswered=false;b.pending=null;});
+        state.boxes.forEach(b=>{b.buyAnswered=false;b.pending=null;b.openEV=null;});
+        newRound();
+        if(state.activeBoxIndex===-1){revealDealerAndCheckBuyGame();return;}
         conceal();
         recomputeActiveBoxEV();
         renderAll();
@@ -1568,8 +1776,26 @@
         if (!box || !box.enabled || box.status !== 'playing') return;
         const excludeIds = visibleIds();
         const boxExclude = new Set([...excludeIds].filter(id => !box.cards.some(c => c.id === id)));
-        box.evData = analyzeBoxDecisions(box, state.dealerCards[0], boxExclude);
-        if(box.insuranceAnte>0 && !calculateInsuranceBreakdown(box,state.dealerCards[0],boxExclude).options.some(o=>o.insAnte===box.insuranceAnte))box.insuranceAnte=0;
+        cancelWork();
+        const token=request,up=state.dealerCards[0];
+        box.evData=null;
+        const done=data=>{
+            if(request!==token || getActiveBox()!==box || state.phase!=='decision_boxes')return;
+            worker?.terminate();worker=null;
+            box.evData=data;
+            if(box.insuranceAnte>0 && !calculateInsuranceBreakdown(box,up).options.some(o=>o.insAnte===box.insuranceAnte))box.insuranceAnte=0;
+            renderAll();
+        };
+        const fallback=()=>{if(token===request)done(analyzeBoxDecisions(box,up,boxExclude));};
+        try{
+            const source=engine+'\nonmessage=({data:d})=>{rules=d.rules;self.postMessage(analyzeBoxDecisions(d.box,d.up,d.ids))};let rules;function maxSwap(){return rules.swap}function drawLimit(){return rules.draw}';
+            const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+            try{worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
+            worker.onmessage=e=>done(e.data);
+            worker.onerror=fallback;
+            worker.postMessage({rules:{...rules,swap:maxSwap(),draw:drawLimit()},box,up,ids:boxExclude});
+        }catch{fallback();}
+
     }
 
     function advanceAfterBoxDecision() {
@@ -1591,6 +1817,8 @@
     // Only the dealer draws. Until then all original cards remain known to the same seats.
     function dealPending(){
         if(state.phase!=='draw_pending' || !reservedDraws()) return;
+        checkpoint();
+        motion=true;
         for(const i of queue){
             const b=state.boxes[i];
             if(!b.pending)continue;
@@ -1615,8 +1843,10 @@
     window.handlePlayerAction = function(actionType) {
         const box = getActiveBox();
         if (!box || state.phase !== 'decision_boxes') return;
-        if(box.status!=='playing'|| !box.evData.actions.some(a=>a.type===actionType))return;
+        if(box.status!=='playing'|| !box.evData?.actions.some(a=>a.type===actionType))return;
         if(actionType==='exchange' && box.selectedCardIndices.size>maxSwap())return;
+        if(actionType==='exchange'&&!box.selectedCardIndices.size)return;
+        checkpoint();
         if(actionType!=='bet') box.insuranceAnte=0;
 
         const data = box.evData;
@@ -1710,6 +1940,7 @@
         }
 
         const bestEV = data.bestAction.ev;
+        if(!box.hasExchangedOrBought)box.openEV=chosenEV;
         const evDiff = chosenEV - bestEV;
         const loss = Math.max(0, -evDiff);
         const gradeObj = classifyEVLoss(evDiff);
@@ -1737,7 +1968,7 @@
             grade: gradeObj.grade,
             badgeClass: gradeObj.badge,
             gradeLabel: gradeObj.label,
-            whyText: `Против открытой карты дилера ${dealerUpStr} лучшее действие по EV — «${data.bestAction.label}» (${formatEV(bestEV)}).`
+            whyText: `Открыта ${dealerUpStr}. ${data.actions.map(a=>a.label+' '+formatEV(a.ev)).join(' · ')}. Разница с лучшим вариантом ${loss.toFixed(2)} A. В оценке бета страховка даёт ${data.insurance.toFixed(2)} A, возможность докупа — ${data.bonus.toFixed(2)} A.`
         });
 
         // Выполнение хода
@@ -1748,6 +1979,7 @@
                 ? `Фолд (−${totalLost.toFixed(2)} A: 1 A Анте + ${box.exchangePaid.toFixed(0)} A обмен)`
                 : `Фолд (−${totalLost.toFixed(2)} A)`;
             state.bankrollAnte -= totalLost;
+            balances[box.index]-=totalLost;
             advanceAfterBoxDecision();
         } else if (actionType === 'bet') {
             box.status = 'bet';
@@ -1767,7 +1999,7 @@
     /* ==================== DEALER REVEAL & BUY DEALER GAME ==================== */
     function revealDealerAndCheckBuyGame() {
         while (state.dealerCards.length < 5) {
-            state.dealerCards.push(state.deck.pop());
+            state.dealerCards.push(state.deck.shift());
         }
         const dealerEval = evaluate5Cards(state.dealerCards);
 
@@ -1798,7 +2030,7 @@
     window.handleBuyDealerDecision = function(wantBuy) {
         const box = getActiveBox();
         if (!box || state.phase !== 'buy_dealer_stage') return;
-
+        checkpoint();
         const bd = box.buyDealerData;
         const chosenEV = wantBuy ? bd.evBuy : bd.evNoBuy;
         const bestEV = Math.max(bd.evBuy, bd.evNoBuy);
@@ -1864,6 +2096,10 @@
             }
             replacedCardLabel = finalDealerCards[highestIdx].label;
             finalDealerCards[highestIdx] = state.deck.pop();
+            if(rules.retry && finalDealerCards[highestIdx].rank===state.dealerCards[highestIdx].rank && !evaluate5Cards(finalDealerCards).rank && state.deck.length){
+                replacedCardLabel+=' → '+finalDealerCards[highestIdx].label;
+                finalDealerCards[highestIdx]=state.deck.pop();
+            }
             state.dealerCards = finalDealerCards;
         }
 
@@ -1882,6 +2118,8 @@
                 if (initialDealerEval.rank === 0) {
                     netDelta += box.insuranceAnte;
                     notes.push(`Страховка +${box.insuranceAnte.toFixed(1)} A`);
+                } else if(rules.returnIns && initialDealerEval.score>=pEval.primary.score){
+                    notes.push('Страховка возвращена');
                 } else {
                     box.insurancePaid = box.insuranceAnte;
                     netDelta -= box.insuranceAnte;
@@ -1901,7 +2139,7 @@
                     netDelta -= extraCosts;
                     notes.push(`После докупа (${replacedCardLabel}) снова «Нет игры» (0 A)`);
                 } else if (pEval.primary.score > finalDealerEval.score) {
-                    const winAmt = 1.0 + 2.0 * pEval.totalPayout;
+                    const winAmt=winPay(pEval);
                     netDelta += winAmt - extraCosts;
                     notes.push(`Победа +${winAmt.toFixed(1)} A`);
                 } else if (pEval.primary.score < finalDealerEval.score) {
@@ -1917,12 +2155,18 @@
             if (box.buyDealerPaid > 0) notes.push(`Докуп дилеру −${box.buyDealerPaid.toFixed(0)} A`);
 
             state.bankrollAnte += netDelta;
+            balances[box.index]+=netDelta;
             box.status = 'done';
             const sign = netDelta > 0 ? '+' : '';
             box.resultText = `${sign}${netDelta.toFixed(2)} A (${notes.join(', ')})`;
         }
 
         state.history.unshift(...state.currentHandSteps);
+        series.push([state.bankrollAnte,state.totalEVLossAnte]);
+        const lost=state.currentHandSteps.reduce((s,x)=>s+Math.max(0,-x.diff),0);
+        if(lost>0.05 && startPoint && state.mode!=='exam' && state.boxes.some(b=>b.enabled&&role(b)==='human')){
+            practice.unshift({lost,point:startPoint});practice=practice.slice(0,30);
+        }
         renderAll();
     }
 
@@ -1930,24 +2174,26 @@
     function slots(){
         const list=[{cards:state.dealerCards,i:0,name:'Дилер'}];
         for(const b of state.boxes) if(b.enabled) b.cards.forEach((c,i)=>list.push({cards:b.cards,i,name:'Б'+(b.index+1)}));
+        for(let i=0;i<4;i++)list.push({cards:state.deck,i,name:'Д'+(i+1),future:true});
+        for(let i=state.deck.length-1;i>=4;i--)list.push({cards:state.deck,i,name:'+'+(state.deck.length-i),future:true});
         return list;
     }
     function layout(){return slots().map(s=>s.cards[s.i].id);}
     function setLayout(ids){
         const list=slots();
-        if(!editable() || !Array.isArray(ids) || ids.length!==list.length || new Set(ids).size!==ids.length) return false;
-        const cards=ids.map(id=>FULL_DECK.find(c=>c.id===id));
+        if(!editable() || !Array.isArray(ids) || ids.length!==52||ids.length!==list.length || new Set(ids).size!==ids.length) return false;
+        const cards=Array.from(ids,id=>FULL_DECK.find(c=>c.id===id));
         if(cards.some(c=>!c)) return false;
         list.forEach((s,i)=>s.cards[s.i]=cards[i]);
         for(const b of state.boxes){ b.selectedCardIndices.clear(); b.insuranceAnte=0; b.evData=null; }
-        rebuildBuilderDeck();
-        recomputeActiveBoxEV();
+        state.builderTarget=Math.min(state.builderTarget,el('future').checked?51:queue.length*5);
+        startPoint=capture();recomputeActiveBoxEV();
         renderAll();
         return true;
     }
     function editLayout(ids){
         const before=layout();
-        if(setLayout(ids)){undo.push(before);if(undo.length>60)undo.shift();return true;}
+        if(setLayout(ids)){undo.push(before);if(undo.length>60)undo.shift();el('undoEdit').disabled=false;return true;}
         return false;
     }
     function renderBuilderControls(){
@@ -1956,43 +2202,64 @@
         const pos=state.builderTarget;
         targets.innerHTML=deck.innerHTML='';
         list.forEach((s,i)=>{
+            if(s.future&&!el('future').checked)return;
             const btn=document.createElement('button');
             btn.className='chip-preset'+(pos===i?' active':'');
+            if(locks.has(i))btn.classList.add('locked');
             btn.textContent=s.name+' · '+s.cards[s.i].label;
             btn.onclick=()=>{state.builderTarget=i;renderBuilderControls();};
             targets.appendChild(btn);
         });
         for(const c of FULL_DECK){
             const btn=document.createElement('button'), old=ids.indexOf(c.id);
-            btn.className='deck-picker-btn'+(c.isRed?' red':'')+(old>=0?' taken':'');
+            const shown=!list[old].future||el('future').checked;
+            btn.disabled=locks.has(pos)||locks.has(old);
+            btn.className='deck-picker-btn'+(c.isRed?' red':'')+(shown?' taken':'');
             btn.textContent=c.label;
-            btn.title=old>=0?'Поменять местами • '+list[old].name:'Поставить карту';
+            btn.title=shown?'Поменять местами • '+list[old].name:'Поставить карту';
             btn.onclick=()=>{
                 const next=ids.slice();
                 if(old>=0)next[old]=ids[pos];
                 next[pos]=c.id;
-                state.builderTarget=(pos+1)%list.length;
+                state.builderTarget=(pos+1)%(el('future').checked?52:1+5*queue.length);
                 if(old===pos)renderBuilderControls();else editLayout(next);
             };
             deck.appendChild(btn);
         }
         el('undoEdit').disabled=!undo.length;
+        el('lock').textContent=locks.has(pos)?'Снять фиксацию':'Закрепить место';
     }
     el('undoEdit').onclick=()=>{if(editable() && undo.length)setLayout(undo.pop());};
-    el('mixHand').onclick=()=>{
-        const ids=layout(), start=state.builderTarget?1+5*Math.floor((state.builderTarget-1)/5):0, count=start?5:1;
-        ids.splice(start,count);
-        ids.splice(start,0,...shuffle(FULL_DECK.filter(c=>!ids.includes(c.id))).slice(0,count).map(c=>c.id));
-        editLayout(ids);
+    el('future').onchange=()=>{state.builderTarget=0;renderBuilderControls();};
+    el('lock').onclick=()=>{
+        const pos=state.builderTarget;
+        if(locks.has(pos))locks.delete(pos);else locks.add(pos);
+        renderBuilderControls();
     };
+    el('mixHand').onclick=()=>{
+        const ids=layout(),pos=state.builderTarget,last=queue.length*5;
+        const start=pos>last||!pos?pos:1+5*Math.floor((pos-1)/5);
+        const candidates=ids.map((_,i)=>i).filter(i=>!locks.has(i)&&(i>last||(i>=start&&i<start+(start?5:1))));
+        const mixed=shuffle(candidates.map(i=>ids[i]));
+        candidates.forEach((i,j)=>ids[i]=mixed[j]);editLayout(ids);
+    };
+    function encodeLayout(){return JSON.stringify({v:5,seats:queue.length,cards:layout(),locks:[...locks]});}
+    function importLayout(value){
+        try{
+            const data=JSON.parse(value);
+            if(data.v!==5||data.seats!==queue.length||!Array.isArray(data.locks)||!data.locks.every(i=>Number.isInteger(i)&&i>=0&&i<52)||!editLayout(data.cards))throw Error();
+            locks=new Set(data.locks);renderBuilderControls();
+            el('layoutNote').textContent='Сценарий загружен.';
+        }catch{el('layoutNote').textContent='Проверьте код и число активных боксов.';}
+    }
+    el('exportGame').onclick=()=>{el('scenario').value=encodeLayout();el('scenario').select();};
+    el('importGame').onclick=()=>importLayout(el('scenario').value);
     el('saveHand').onclick=()=>{
-        try{localStorage.setItem('rp.layout.'+layout().length,JSON.stringify(layout()));el('layoutNote').textContent='Расклад сохранён для этого числа боксов.';}
+        try{localStorage.setItem('rp.v5.'+queue.length,encodeLayout());el('layoutNote').textContent='Сценарий сохранён.';}
         catch{el('layoutNote').textContent='Браузер блокирует сохранение.';}
     };
     el('loadHand').onclick=()=>{
-        let ids;
-        try{ids=JSON.parse(localStorage.getItem('rp.layout.'+layout().length));}catch{}
-        el('layoutNote').textContent=editLayout(ids)?'Расклад восстановлен.':'Нет сохранения для этого числа боксов.';
+        try{importLayout(localStorage.getItem('rp.v5.'+queue.length));}catch{el('layoutNote').textContent='Хранилище недоступно.';}
     };
 
     /* ==================== RENDERING ==================== */
@@ -2013,7 +2280,7 @@
         const presetsContainer = document.getElementById('ins-presets');
         const box = getActiveBox();
 
-        if (state.phase !== 'decision_boxes' || !box || !box.enabled || box.status !== 'playing') {
+        if (state.phase !== 'decision_boxes' || !box || role(box)!=='human'||!box.evData || !box.enabled || box.status !== 'playing') {
             panel.classList.add('hidden');
             return;
         }
@@ -2079,7 +2346,7 @@
         const panel = document.getElementById('buy-dealer-panel');
         const box = getActiveBox();
 
-        if (state.phase !== 'buy_dealer_stage' || !box || !box.buyDealerData) {
+        if (state.phase !== 'buy_dealer_stage' || !box || role(box)!=='human'||!box.buyDealerData) {
             panel.classList.add('hidden');
             return;
         }
@@ -2113,12 +2380,14 @@
     function renderAll() {
         el('builder-panel').classList.toggle('hidden',!editable());
         if(editable())renderBuilderControls();
-        el('ins-rule').disabled=state.currentHandSteps.length>0;
+        el('ins-rule').disabled=state.phase!=='decision_boxes'||state.currentHandSteps.length>0;
         el('partyBtn').textContent='Настройки партии · '+queue.length+(['',' бокс',' бокса',' бокса',' бокса',' боксов'][queue.length]);
         document.getElementById('stat-hand-num').textContent = state.handNumber;
 
         const brEl = document.getElementById('stat-bankroll');
         brEl.textContent = `${state.bankrollAnte >= 0 ? '+' : ''}${state.bankrollAnte.toFixed(2)} A`;
+
+        if(rules.unit!==1)brEl.textContent+=' · '+(state.bankrollAnte*rules.unit).toFixed(1)+' ф.';
         brEl.style.color = state.bankrollAnte >= 0 ? '#34d399' : '#fb7185';
 
         const acc = state.decisionsTotal > 0 ? Math.round((state.decisionsOptimal / state.decisionsTotal) * 100) : 100;
@@ -2157,12 +2426,12 @@
 
             const hdr = document.createElement('div');
             hdr.className = 'box-header';
-            hdr.innerHTML = `<span>Бокс #${box.index + 1}</span>`;
+            hdr.innerHTML='<span>№ '+(box.index+1)+' · '+({human:'Игрок',ev:'EV',blind:'Тёмный',safe:'Бот'})[role(box)]+' · '+balances[box.index].toFixed(1)+' A</span>';
 
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'box-toggle';
             toggleBtn.textContent = box.enabled ? 'Вкл' : 'Выкл';
-            toggleBtn.disabled=state.currentHandSteps.length>0 || (box.enabled && queue.length===1);
+            toggleBtn.disabled=state.boxes.some(b=>b.enabled&&role(b)==='blind')||state.currentHandSteps.length>0 || (box.enabled && queue.length===1);
             toggleBtn.onclick = () => {
                 if(toggleBtn.disabled)return;
                 box.enabled = !box.enabled;
@@ -2173,7 +2442,7 @@
             hdr.appendChild(toggleBtn);
             slot.appendChild(hdr);
 
-            if(box.enabled && !isTurn && state.phase!=='showdown' && rules.view==='own'){
+            if(box.enabled && !(isTurn&&role(box)==='human') && state.phase!=='showdown' && !publicHand(box)){
                 const hidden=document.createElement('div');
                 hidden.className='cards-row';
                 hidden.innerHTML='<div class="card back"></div>'.repeat(5);
@@ -2189,7 +2458,7 @@
                         return;
                     }
                     const sel = box.selectedCardIndices.has(idx);
-                    cRow.appendChild(renderCardEl(c, sel, (state.phase === 'decision_boxes' && !box.hasExchangedOrBought && maxSwap()>0 && isTurn && box.status === 'playing') ? () => {
+                    cRow.appendChild(renderCardEl(c, sel, (state.phase === 'decision_boxes' && !box.hasExchangedOrBought && maxSwap()>0 && isTurn && role(box)==='human' && box.status === 'playing') ? () => {
                         if (box.selectedCardIndices.has(idx)) box.selectedCardIndices.delete(idx);
                         else if(box.selectedCardIndices.size<maxSwap()) box.selectedCardIndices.add(idx);
                         renderAll();
@@ -2200,7 +2469,7 @@
                 const pEval = evaluateRussianHand(box.cards);
                 const badge = document.createElement('div');
                 badge.className = 'box-hand-badge';
-                badge.textContent = box.pending?'Ожидание выдачи':`${pEval.primary.name}${pEval.totalPayout > 0 ? ` (${pEval.totalPayout}:1)` : ''}`;
+                badge.textContent = box.pending?'Ожидание выдачи':`${pEval.primary.name}${pEval.second?' + '+pEval.second.name:''}${pEval.totalPayout > 0 ? ` (${pEval.totalPayout}:1)` : ''}`;
                 slot.appendChild(badge);
 
                 const invested = box.antePaid + box.exchangePaid + box.buyDealerPaid + (box.status === 'bet' || box.status === 'done' ? 2.0 : 0);
@@ -2237,12 +2506,20 @@
         renderBuyDealerPanel();
         renderActionButtons();
         renderHelperStrip();
+        afterPaint();
     }
 
     function renderActionButtons() {
         const promptEl = document.getElementById('turn-prompt');
         const btnWrap = document.getElementById('action-buttons');
         btnWrap.innerHTML = '';
+        const active=getActiveBox();
+        if(state.phase==='decision_boxes' && !active?.evData){
+            promptEl.textContent='Бокс №'+(state.activeBoxIndex+1)+' · расчёт вариантов…';return;
+        }
+        if(['decision_boxes','buy_dealer_stage'].includes(state.phase)&&role(active)!=='human'){
+            promptEl.textContent='Бокс №'+(active.index+1)+' · решение бота';return;
+        }
         if(state.phase==='draw_pending'){
             promptEl.textContent='Первый круг завершён. Боксы на выдачу: '+queue.filter(i=>state.boxes[i].pending).map(i=>'№'+(i+1)).join(' → ');
             const btn=document.createElement('button');
@@ -2319,9 +2596,17 @@
             if(rules.six && drawLimit()>0)btnWrap.appendChild(buyBtn);
         }
     }
-
+    function explain(d,b){
+        const selected=[...b.selectedCardIndices].sort((a,b)=>a-b).join();
+        const draw=selected?d.allExchanges.find(x=>x.dropIndices.join()===selected):d.bestExchange;
+        const stats=(x,title)=>!x?'':'<details><summary style="cursor:pointer">'+title+' · '+formatEV(x.ev)+'</summary>'+x.hist.map((n,i)=>n?HAND_NAMES[i]+' '+(100*n/x.n).toFixed(2)+'%':'').filter(Boolean).join(' · ')+'<br>'+(x.n===x.total?'Все варианты: ':'Выборка: ')+x.n+(x.outs.length?'<br>Улучшают руку: '+x.outs.join(' '):'')+'</details>';
+        const gap=d.bestAction.ev-d.actions[1].ev;
+        return '<p>Лучший ход · '+d.bestAction.label+' · преимущество '+gap.toFixed(2)+' A. Вклад страховки '+d.insurance.toFixed(2)+' A, докупа '+d.bonus.toFixed(2)+' A.</p>'+stats(draw,'Обмен '+(draw?.dropLabels||''))+stats(d.six,'Шестая карта');
+    }
     function renderHelperStrip() {
         const strip = document.getElementById('table-helper-strip');
+        if(state.phase==='decision_boxes'&&!getActiveBox()?.evData){strip.textContent='Вычисляем вероятности…';return;}
+        if(['decision_boxes','buy_dealer_stage'].includes(state.phase)&&role(getActiveBox())!=='human'){strip.textContent='Автоматический ход';return;}
         if(state.phase==='draw_pending'){
             strip.textContent='Дилер выдаст карты по очереди. Затем только боксы с обменом или шестой картой выбирают бет или фолд.';
             return;
@@ -2352,12 +2637,14 @@
                 <div><strong>Оценка EV Бокса #${box.index + 1}</strong> (вероятность «Нет игры» у дилера: <strong class="mono">${(d.dealerNoGameProb * 100).toFixed(0)}%</strong>):</div>
                 <div style="margin-top:4px;">${optsHtml}</div>
                 ${topExHtml}
-                <small>Для обмена и шестой карты используется приближение с исходным распределением дилера. Крупные обмены оцениваются по выборке.</small>
+                <small>Бет включает оптимальную страховку и оценку докупа. Исходная рука дилера — полный перебор. Добор и дальнейшие решения — выборка без пересечений карт. Близкие EV могут меняться в пределах погрешности.</small>
+                ${explain(d,box)}
             `;
         } else if (state.phase === 'buy_dealer_stage' && box && box.buyDealerData) {
             strip.innerHTML = `Этап докупа игры дилеру: сравните гарантированный выигрыш по Анте с математическим ожиданием замены старшей карты дилера.`;
         } else if (state.phase === 'showdown') {
-            strip.innerHTML = `Раздача #${state.handNumber} завершена. Подробная оценка каждого решения доступна в кнопке <strong>«📊 Разбор ходов»</strong>.`;
+            const priced=state.boxes.filter(b=>b.enabled&&Number.isFinite(b.openEV));
+            strip.textContent='Раздача завершена. Сумма оценок первых решений: '+formatEV(priced.reduce((s,b)=>s+b.openEV,0))+' ('+priced.length+' из '+queue.length+' боксов). Тёмные боксы исключены. Оценки предполагают оптимальные последующие решения каждого бокса.';
         }
     }
 
@@ -2402,7 +2689,7 @@
         state.insMinRank = Number(this.value);
         rules.cover=state.insMinRank;
         state.boxes.forEach(b => { b.insuranceAnte = 0; });
-        renderAll();
+        recomputeActiveBoxEV();renderAll();
     });
 
     checkAuth();
@@ -2410,4 +2697,3 @@
 </script>
 </body>
 </html>
-
