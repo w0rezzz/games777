@@ -532,6 +532,30 @@
             gap: 10px;
         }
 
+        #table-helper-strip {
+            font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+            font-variant-numeric: tabular-nums;
+            color:#e4ecf7; background:#0b1525; border-color:#28405b; padding:16px;
+        }
+        .ev-layout {display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:stretch}
+        .ev-lead {padding:16px 20px;background:linear-gradient(115deg,#113a36,#102733);border:1px solid #296054;border-radius:12px;display:grid;align-content:center;gap:8px}
+        .ev-kicker {color:#81e7c2;font-size:15px;font-weight:650;letter-spacing:.025em}
+        .ev-move {display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:24px;line-height:1.3;font-weight:700;color:white}
+        .ev-cards {display:inline-flex;flex-wrap:wrap;gap:5px;vertical-align:middle}
+        .ev-cards b {background:#f8fafc;color:#101e31;font:700 18px/1.15 "Segoe UI",sans-serif;border-radius:5px;padding:5px 6px;min-width:34px;text-align:center}
+        .ev-cards b.red-suit {color:#b41837}
+        .ev-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px}
+        .ev-row+.ev-row {border-top:1px solid #203249}
+        .ev-row strong {white-space:nowrap;font-size:17px}
+        .ev-row.winner {color:#80efc8;background:#143536;border-radius:7px;font-weight:650}
+        .ev-caption {color:#b5c8de;font-size:15px}
+        .ev-more {margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px;align-items:start}
+        .ev-more details {background:#121f33;border:1px solid #293d57;border-radius:9px;min-width:0}
+        .ev-more summary {cursor:pointer;padding:10px 12px;color:#dcecff;font-weight:600}
+        .ev-more summary:hover,.ev-more summary:focus-visible {color:#81e7c2;background:#192d43;border-radius:8px}
+        .ev-body {padding:0 12px 12px;display:grid;gap:8px}
+        .ev-picked {padding:10px 4px 0;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+        @media(max-width:800px){.ev-layout{grid-template-columns:1fr;gap:10px}#table-helper-strip{padding:10px}.ev-lead{padding:12px}.ev-move{font-size:21px}.ev-row{padding:6px 4px}}
         .helper-strip {
             background: rgba(2, 6, 23, 0.65);
             border: 1px solid rgba(56, 189, 248, 0.25);
@@ -2617,12 +2641,35 @@
             if(rules.six && drawLimit()>0)btnWrap.appendChild(buyBtn);
         }
     }
-    function explain(d,b){
-        const selected=[...b.selectedCardIndices].sort((a,b)=>a-b).join();
-        const draw=selected?d.allExchanges.find(x=>x.dropIndices.join()===selected):d.bestExchange;
-        const stats=(x,title)=>!x?'':'<details><summary style="cursor:pointer">'+title+' · '+formatEV(x.ev)+'</summary>'+x.hist.map((n,i)=>n?HAND_NAMES[i]+' '+(100*n/x.n).toFixed(2)+'%':'').filter(Boolean).join(' · ')+'<br>'+(x.n===x.total?'Все варианты: ':'Выборка: ')+x.n+(x.outs.length?'<br>Улучшают руку: '+x.outs.join(' '):'')+'</details>';
-        const gap=d.bestAction.ev-d.actions[1].ev;
-        return '<p>Лучший ход · '+d.bestAction.label+' · преимущество '+gap.toFixed(2)+' A. Вклад страховки '+d.insurance.toFixed(2)+' A, докупа '+d.bonus.toFixed(2)+' A.</p>'+stats(draw,'Обмен '+(draw?.dropLabels||''))+stats(d.six,'Шестая карта');
+    function renderAdvice(d,box){
+        const names={exchange:'Обмен',buy6:'Шестая карта',bet:'Бет 2 A',fold:'Фолд'};
+        const cards=labels=>'<span class="ev-cards">'+labels.map(c=>'<b class="'+(/[♥♦]/.test(c)?'red-suit':'')+'">'+c+'</b>').join('')+'</span>';
+        const faces=x=>cards(x.dropIndices.map(i=>box.cards[i].label));
+        const money=v=>formatEV(v).replace('-', '−').replace('.', ',');
+        const row=(name,value,win=false)=>'<div class="ev-row'+(win?' winner':'')+'"><span>'+name+'</span><strong>'+value+'</strong></div>';
+        const more=(title,body)=>'<details><summary>'+title+'</summary><div class="ev-body">'+body+'</div></details>';
+        const stats=(x,title)=>!x?'':more(title,
+            (x.dropIndices?faces(x):'')+
+            x.hist.map((n,i)=>n?row(HAND_NAMES[i],(100*n/x.n).toLocaleString('ru-RU',{maximumFractionDigits:2})+' %'):'').join('')+
+            (x.outs.length?'Улучшают руку'+cards(x.outs):'')+
+            '<div class="ev-caption">'+(x.n===x.total?'Все варианты · ':'Выборка · ')+x.n.toLocaleString('ru-RU')+'</div>');
+        const best=d.bestAction, gap=best.ev-d.actions[1].ev;
+        const chosen=[...box.selectedCardIndices].sort((a,b)=>a-b).join();
+        const pick=d.allExchanges.find(x=>x.dropIndices.join()===chosen);
+        const title={exchange:'Обменять',bet:'Сделать бет 2 A',fold:'Сбросить карты',buy6:'Купить шестую карту'}[best.type];
+        const move=title+(best.type==='exchange'?faces(best):'');
+        const compare=gap<0.005?'Два лучших хода почти равны':'Преимущество над вторым ходом · '+money(gap);
+        const ranking=d.actions.map((a,i)=>row(names[a.type],money(a.ev),!i)).join('');
+        const top=d.allExchanges.length?more('Лучшие обмены',d.allExchanges.slice(0,3).map((x,i)=>row(faces(x),money(x.ev),!i)).join('')):'';
+        const explanation=more('Как читать EV',
+            '<p>EV — средний результат хода в анте. Чем выше, тем лучше. Если все значения отрицательные, лучший ход в среднем теряет меньше остальных.</p>'+
+            row('Вклад страховки',money(d.insurance))+row('Вклад докупа',money(d.bonus))+
+            '<p class="ev-caption">Бет учитывает оптимальную страховку и возможность докупа. Начальные руки дилера перебираются полностью. Для добора и дальнейших решений используется выборка. Близкие оценки могут меняться в пределах погрешности.</p>');
+        return '<div class="ev-layout"><div class="ev-lead"><div class="ev-kicker">Бокс № '+(box.index+1)+' · Лучший ход</div>'+
+            '<div class="ev-move">'+move+'</div><div>'+compare+'</div><div class="ev-caption">У дилера нет игры с вероятностью '+(100*d.dealerNoGameProb).toFixed(1).replace('.',',')+' %</div></div>'+
+            '<div>'+row('Варианты хода','EV, анте')+ranking+'</div></div>'+
+            (pick?'<div class="ev-picked">Ваш обмен '+faces(pick)+'<strong>EV '+money(pick.ev)+'</strong></div>':'')+
+            '<div class="ev-more">'+top+stats(pick||d.bestExchange,pick?'Шансы вашего обмена':'Шансы лучшего обмена')+stats(d.six,'Шансы шестой карты')+explanation+'</div>';
     }
     function renderHelperStrip() {
         const strip = document.getElementById('table-helper-strip');
@@ -2640,27 +2687,7 @@
         const box = getActiveBox();
         if (state.phase === 'decision_boxes' && box && box.evData) {
             const d = box.evData;
-            const optsHtml = d.actions.map((a, i) =>
-                `<span style="margin-right:14px; color:${i === 0 ? '#34d399' : '#cbd5e1'};">
-                    ${i === 0 ? '★ ' : ''}${a.label}: <strong class="mono">${formatEV(a.ev)}</strong>
-                </span>`
-            ).join('');
-
-            let topExHtml = '';
-            if (d.allExchanges && d.allExchanges.length > 0) {
-                const top3 = d.allExchanges.slice(0, 3).map(ex =>
-                    `<span class="mono">${ex.dropLabels}</span> (${formatEV(ex.ev)})`
-                ).join(' • ');
-                topExHtml = `<div style="margin-top:4px; font-size:12px; color:#94a3b8;">Топ-3 варианта обмена: ${top3}</div>`;
-            }
-
-            strip.innerHTML = `
-                <div><strong>Оценка EV Бокса #${box.index + 1}</strong> (вероятность «Нет игры» у дилера: <strong class="mono">${(d.dealerNoGameProb * 100).toFixed(0)}%</strong>):</div>
-                <div style="margin-top:4px;">${optsHtml}</div>
-                ${topExHtml}
-                <small>Бет включает оптимальную страховку и оценку докупа. Исходная рука дилера — полный перебор. Добор и дальнейшие решения — выборка без пересечений карт. Близкие EV могут меняться в пределах погрешности.</small>
-                ${explain(d,box)}
-            `;
+            strip.innerHTML=renderAdvice(d,box);
         } else if (state.phase === 'buy_dealer_stage' && box && box.buyDealerData) {
             strip.innerHTML = `Этап докупа игры дилеру: сравните гарантированный выигрыш по Анте с математическим ожиданием замены старшей карты дилера.`;
         } else if (state.phase === 'showdown') {
