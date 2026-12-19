@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Русский Покер — EV Тренажёр (v3)</title>
+    <title>Русский Покер — EV Тренажёр (v4)</title>
     <style>
         :root {
             --bg-app: #060913;
@@ -632,7 +632,7 @@
     <section id="menu-screen" class="hidden">
         <div class="menu-header">
             <h1 class="menu-title">Русский Покер — EV Тренажёр</h1>
-            <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v3 · точный EV-движок · настраиваемая страховка</p>
+            <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v4 · настройки партии · конструктор раздач</p>
             <p class="menu-subtitle">
                 1 дилер и от 1 до 5 активных боксов • Полный цикл раздачи: обмены (1–5 карт), 6-я карта, страховка и докуп игры дилеру
             </p>
@@ -641,9 +641,9 @@
         <div class="mode-grid">
             <div class="mode-card" onclick="startMode('hints')">
                 <div class="mode-icon">🎯</div>
-                <div class="mode-name">Свободный с подсказками</div>
+                <div class="mode-name">Свободный режим</div>
                 <div class="mode-desc">
-                    Точный перебор всех 31 вариантов обмена, покупка 6-й карты, страховка от «Нет игры» и расчёт EV докупки игры дилеру.
+Настройте видимость рук, порядок ходов и правила стола. Играйте на одном экране с подсказками EV или без них.
                 </div>
             </div>
 
@@ -676,6 +676,7 @@
             <div class="topbar-left">
                 <button class="btn btn-menu-accent" onclick="returnToMenu()">☰ Меню</button>
                 <span class="mode-pill" id="current-mode-badge">🎯 Свободный с подсказками</span>
+<button id="partyBtn" class="btn btn-primary" onclick="configureParty()">Настройки партии</button>
                 <span class="stat-chip">Раздача #<strong class="mono" id="stat-hand-num">1</strong></span>
             </div>
 
@@ -708,7 +709,8 @@
                 <!-- BUILDER PANEL -->
                 <div id="builder-panel" class="hidden" style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                        <strong style="font-size:13px; color:#7dd3fc;">🛠️ Конструктор: выберите слот, затем нажмите на карту из колоды</strong>
+<strong>Выберите место и карту. Подчёркнутые карты меняются местами. После первого действия расклад фиксируется.</strong>
+<div class="partyRow"><button class="btn" id="undoEdit">↶ Отменить</button><button class="btn" id="mixHand">Случайная рука</button><button class="btn" id="saveHand">Сохранить</button><button class="btn" id="loadHand">Загрузить</button><span id="layoutNote"></span></div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;" id="builder-target-buttons"></div>
                     </div>
                     <div class="builder-grid" id="builder-deck-grid"></div>
@@ -755,7 +757,7 @@
 
                 <!-- HELPER / ANALYSIS STRIP -->
                 <div class="helper-strip" id="table-helper-strip">
-                    Выберите режим и начните раздачу. В режиме «Свободный с подсказками» здесь отображается точный расчёт EV.
+                    Выберите режим и начните раздачу. В свободном режиме здесь отображается оценка EV.
                 </div>
             </div>
         </main>
@@ -801,6 +803,37 @@
         </div>
     </div>
 
+<style>
+#partyBtn[hidden]{display:none}
+#party,#pass{background:#101d31;color:#eff6ff;border:1px solid #37526a;border-radius:20px;padding:24px;width:min(94vw,560px);margin:auto}
+#party::backdrop,#pass::backdrop{background:#060d19ed}
+#pass::backdrop{background:#060d19}
+#party form,.partyRow,#pass form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#party label{flex:1 1 43%;font-size:13px;color:#a6bfd6}
+#party select{display:block;width:100%;margin-top:6px;border-radius:9px;padding:10px;color:white;background:#1f334c;border:1px solid #39536d}
+#party h2,#party p{width:100%}#party p,#layoutNote{font-size:13px;color:#a6bfd6;line-height:1.55}
+#builder-target-buttons{width:100%;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+#builder-target-buttons button:first-child{grid-column:1/-1}
+#builder-target-buttons button{padding:7px 1px;font-size:13px}
+#builder-deck-grid{grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
+#builder-deck-grid button{padding:7px 0;font-size:clamp(10px,2.7vw,15px)}
+#builder-deck-grid .taken{background:#334155;text-decoration:underline}
+#builder-panel .partyRow{margin:10px 0;gap:6px}
+</style>
+<dialog id="party"><form id="partyForm">
+<h2>Настройки партии</h2>
+<label>Боксы<select id="seats"></select></label>
+<label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option></select></label>
+<label>Порядок хода<select id="order"><option value="next">По очереди →</option><option value="back">В обратном порядке</option><option value="rotate">Смена первого каждую сдачу</option><option value="random">Случайный</option><option value="free">Выбираю сам</option></select></label>
+<label>Максимум карт на обмен<select id="limit"></select></label>
+<label>Шестая карта<select id="six"><option value="1">Разрешена</option><option value="0">Нет</option></select></label>
+<label>Докуп дилеру<select id="buy"><option value="1">От АК</option><option value="4">От сета</option><option value="5">От стрита</option><option value="11">Нет</option></select></label>
+<label>Страховка<select id="cover"><option value="5">От стрита</option><option value="4">От сета</option><option value="0">Нет</option></select></label>
+<label>Подсказки EV<select id="tips"><option value="1">Показывать</option><option value="0">Скрыть</option></select></label>
+<p id="partyInfo"></p>
+<button class="btn btn-emerald">Начать новую раздачу</button><button type="button" class="btn" onclick="this.closest('dialog').close()">Отмена</button>
+</form></dialog>
+<dialog id="pass" oncancel="event.preventDefault()"><form method="dialog"><strong id="nextSeat"></strong><button class="btn btn-emerald">Показать руку</button></form></dialog>
 <script>
 (function() {
     'use strict';
@@ -1129,12 +1162,14 @@
 
         let evBuy6 = -999, allExchanges = [], bestExchange = null;
         if (!box.hasExchangedOrBought && box.cards.length === 5) {
+            if(rules.six && drawLimit()>0){
             let s6 = 0;
             for (const extra of deck) s6 += Math.max(-2.0, handBetEV(dist, [...box.cards, extra], 2.0));
             evBuy6 = deck.length ? s6 / deck.length : -2.0;
             actions.push({ type: 'buy6', label: 'Купить 6-ю карту (−1 A)', ev: evBuy6 });
-
+            }
             for (const dropIdx of ALL_EXCHANGE_SUBSETS) {
+                if(dropIdx.length>maxSwap())continue;
                 allExchanges.push({
                     dropIndices: dropIdx,
                     dropLabels: dropIdx.map(i => box.cards[i].label).join(', '),
@@ -1143,7 +1178,7 @@
             }
             allExchanges.sort((a, b) => b.ev - a.ev);
             bestExchange = allExchanges[0];
-            actions.push({ type: 'exchange', label: `Обмен (${bestExchange.dropLabels})`, ev: bestExchange.ev, dropIndices: bestExchange.dropIndices });
+            if(bestExchange) actions.push({ type: 'exchange', label: `Обмен (${bestExchange.dropLabels})`, ev: bestExchange.ev, dropIndices: bestExchange.dropIndices });
         }
 
         actions.sort((a, b) => b.ev - a.ev);
@@ -1195,15 +1230,18 @@
     function fillBuilderBoxes() {
         for (const b of state.boxes) if (!b.enabled) { b.cards = []; b.discarded = []; b.status = 'waiting'; }
         const used = getAllKnownCardIds();
-        const free = FULL_DECK.filter(c => !used.has(c.id));
+        const free = shuffle(FULL_DECK.filter(c => !used.has(c.id)));
         for (const b of state.boxes) {
             if (b.enabled && b.cards.length < 5) { b.cards = free.splice(0, 5); b.status = 'playing'; }
         }
         state.phase = 'decision_boxes';
-        state.activeBoxIndex = state.boxes.findIndex(b => b.enabled);
+        state.activeBoxIndex=makeQueue();
+        undo=[];state.builderTarget=0;el('layoutNote').textContent='';
+        state.boxes.forEach(b=>b.buyAnswered=false);
+        conceal();
         rebuildBuilderDeck();
         recomputeActiveBoxEV();
-        renderBuilderControls();
+
         renderAll();
     }
 
@@ -1314,7 +1352,74 @@
     }
 
     initBoxes();
-
+    const el = id => document.getElementById(id);
+    const defaults = {seats:3,view:'all',order:'next',limit:5,six:1,buy:1,cover:5,tips:1};
+    let rules = {...defaults}, queue = [], rotation = 0, undo = [];
+    for (let i=0;i<=5;i++) {
+        if(i) el('seats').add(new Option(i,i));
+        el('limit').add(new Option(i || 'Нет',i));
+    }
+    function preferences() {
+        try { return JSON.parse(localStorage.getItem('rp.party.v1')) || {}; } catch { return {}; }
+    }
+    window.configureParty = function() {
+        const saved = preferences();
+        for(const k of Object.keys(defaults)) {
+            const field = el(k);
+            field.value = saved[k] ?? defaults[k];
+            if(field.selectedIndex < 0) field.value = defaults[k];
+        }
+        const builder = state.mode === 'builder';
+        el('view').disabled = builder;
+        if(builder) el('view').value='all';
+        el('partyInfo').textContent = (builder ? 'В редакторе видны все руки. ' : 'Один экран. В закрытой игре передавайте устройство после каждого хода. ') +
+            'Настройки сохраняются в браузере. Новая сдача заменит текущую. Резерв дилера ограничивает обмен в конце колоды.';
+        el('party').showModal();
+    };
+    el('partyForm').onsubmit = e => {
+        e.preventDefault();
+        for(const k of Object.keys(defaults)) rules[k] = typeof defaults[k]==='number' ? +el(k).value : el(k).value;
+        try { localStorage.setItem('rp.party.v1',JSON.stringify({...rules,view:state.mode==='builder' ? preferences().view : rules.view})); } catch {}
+        el('party').close();
+        state.boxes.forEach(b=>b.enabled=b.index<rules.seats);
+        rotation=0;
+        applyRules();
+        if(state.mode==='builder') setupBuilderBoard(); else dealNewHand();
+    };
+    function applyRules(){
+        state.insMinRank=rules.cover;
+        el('ins-rule').value=rules.cover;
+        el('partyBtn').hidden=state.mode==='exam';
+    }
+    function makeQueue(){
+        queue=state.boxes.filter(b=>b.enabled).map(b=>b.index);
+        if(rules.order==='back') queue.reverse();
+        if(rules.order==='random') queue=shuffle(queue);
+        if(rules.order==='rotate') queue.push(...queue.splice(0,rotation++ % queue.length));
+        return queue[0];
+    }
+    function conceal(){
+        if(rules.view==='own' && queue.length>1){
+            el('nextSeat').textContent='Передайте устройство игроку №'+(state.activeBoxIndex+1);
+            el('pass').showModal();
+        }
+    }
+    function drawLimit(){return Math.max(0,state.deck.length-4-Number(rules.buy<=10));}
+    function maxSwap(){return Math.min(drawLimit(),rules.limit);}
+    function visibleIds(){
+        if(rules.view==='all') return getAllKnownCardIds();
+        const b=getActiveBox();
+        return new Set([...state.dealerCards,...b.cards,...b.discarded].map(c=>c.id));
+    }
+    function eligible(b){return b.enabled && b.status==='bet' && !b.buyAnswered && evaluateRussianHand(b.cards).primary.rank>=rules.buy;}
+    function editable(){return state.mode==='builder' && state.phase==='decision_boxes' && !state.currentHandSteps.length;}
+    function selectSeat(index){
+        if(rules.order!=='free' || state.phase!=='decision_boxes' || state.boxes[index].status!=='playing') return;
+        state.activeBoxIndex=index;
+        conceal();
+        recomputeActiveBoxEV();
+        renderAll();
+    }
     function getActiveBox() {
         return state.boxes[state.activeBoxIndex] || null;
     }
@@ -1348,11 +1453,23 @@
     /* ==================== NAVIGATION & MODALS ==================== */
     window.startMode = function(mode) {
         state.mode = mode;
+        rules={...defaults}; rotation=0;
+        if(mode!=='exam') {
+            const saved=preferences();
+            for(const k of Object.keys(defaults)){
+                const field=el(k);
+                field.value=saved[k] ?? defaults[k];
+                if(field.selectedIndex>=0) rules[k]=typeof defaults[k]==='number'?+field.value:field.value;
+            }
+        }
+        if(mode==='builder') rules.view='all';
+        state.boxes.forEach(b=>b.enabled=b.index<rules.seats);
+        applyRules();
         document.getElementById('menu-screen').classList.add('hidden');
         document.getElementById('game-screen').classList.remove('hidden');
 
         const badgeMap = {
-            hints: '🎯 Свободный с подсказками',
+            hints: 'Свободная игра',
             exam: '📝 Экзамен',
             builder: '🛠️ Конструктор раздач'
         };
@@ -1434,7 +1551,10 @@
         }
 
         state.phase = 'decision_boxes';
-        state.activeBoxIndex = state.boxes.findIndex(b => b.enabled);
+        state.activeBoxIndex=makeQueue();
+        undo=[];state.builderTarget=0;el('layoutNote').textContent='';
+        state.boxes.forEach(b=>b.buyAnswered=false);
+        conceal();
         recomputeActiveBoxEV();
         renderAll();
     };
@@ -1442,15 +1562,17 @@
     function recomputeActiveBoxEV() {
         const box = getActiveBox();
         if (!box || !box.enabled || box.status !== 'playing') return;
-        const excludeIds = getAllKnownCardIds();
+        const excludeIds = visibleIds();
         const boxExclude = new Set([...excludeIds].filter(id => !box.cards.some(c => c.id === id)));
         box.evData = analyzeBoxDecisions(box, state.dealerCards[0], boxExclude);
+        if(box.insuranceAnte>0 && !calculateInsuranceBreakdown(box,state.dealerCards[0],boxExclude).options.some(o=>o.insAnte===box.insuranceAnte))box.insuranceAnte=0;
     }
 
     function advanceAfterBoxDecision() {
-        const nextIdx = state.boxes.findIndex((b, idx) => idx > state.activeBoxIndex && b.enabled && b.status === 'playing');
+        const nextIdx=queue.find(i=>state.boxes[i].status==="playing") ?? -1;
         if (nextIdx !== -1) {
             state.activeBoxIndex = nextIdx;
+            conceal();
             recomputeActiveBoxEV();
             renderAll();
         } else {
@@ -1468,6 +1590,9 @@
     window.handlePlayerAction = function(actionType) {
         const box = getActiveBox();
         if (!box || state.phase !== 'decision_boxes') return;
+        if(box.status!=='playing'|| !box.evData.actions.some(a=>a.type===actionType))return;
+        if(actionType==='exchange' && box.selectedCardIndices.size>maxSwap())return;
+        if(actionType!=='bet') box.insuranceAnte=0;
 
         const data = box.evData;
         const handSnapshot = box.cards.map(c => c.label).join(' ');
@@ -1501,7 +1626,7 @@
 
         // Фиксация решения по страховке при Бете
         if (actionType === 'bet' && box.insuranceAnte > 0) {
-            const excludeIds = getAllKnownCardIds();
+            const excludeIds = visibleIds();
             const boxExclude = new Set([...excludeIds].filter(id => !box.cards.some(c => c.id === id)));
             const insBreak = calculateInsuranceBreakdown(box, state.dealerCards[0], boxExclude);
             const chosenInsObj = insBreak.options.find(o => Math.abs(o.insAnte - box.insuranceAnte) < 1e-6)
@@ -1532,7 +1657,7 @@
         } else if (actionType === 'bet' && box.insuranceAnte === 0) {
             const pEval = evaluateRussianHand(box.cards);
             if (state.insMinRank > 0 && pEval.primary.rank >= state.insMinRank) {
-                const excludeIds = getAllKnownCardIds();
+                const excludeIds = visibleIds();
                 const boxExclude = new Set([...excludeIds].filter(id => !box.cards.some(c => c.id === id)));
                 const insBreak = calculateInsuranceBreakdown(box, state.dealerCards[0], boxExclude);
                 if (insBreak.bestOption.insAnte > 0 && insBreak.bestOption.pureInsEV > 0.03) {
@@ -1606,6 +1731,7 @@
             box.exchangePaid += 1.0;
             box.hasExchangedOrBought = true;
             box.cards.push(state.deck.pop());
+            box.selectedCardIndices.clear();
             recomputeActiveBoxEV();
             renderAll();
         } else if (actionType === 'exchange') {
@@ -1631,15 +1757,12 @@
 
         // Если у дилера «Нет игры», проверяем, есть ли активные боксы в игре (status === 'bet') с комбинацией от 1 (AK) и выше
         if (dealerEval.rank === 0) {
-            const eligibleIdx = state.boxes.findIndex(b => {
-                if (!b.enabled || b.status !== 'bet') return false;
-                const pEval = evaluateRussianHand(b.cards);
-                return pEval.primary.rank >= 1;
-            });
+            const eligibleIdx=queue.find(i=>eligible(state.boxes[i])) ?? -1;
 
             if (eligibleIdx !== -1) {
                 state.phase = 'buy_dealer_stage';
                 state.activeBoxIndex = eligibleIdx;
+            conceal();
                 computeBuyDealerForActiveBox();
                 renderAll();
                 return;
@@ -1652,7 +1775,7 @@
     function computeBuyDealerForActiveBox() {
         const box = getActiveBox();
         if (!box) return;
-        const excludeIds = getAllKnownCardIds();
+        const excludeIds = visibleIds();
         box.buyDealerData = calculateBuyDealerEV(box, state.dealerCards, excludeIds);
     }
 
@@ -1694,13 +1817,12 @@
         }
 
         // Ищем следующий бокс, который тоже может докупить игру дилеру
-        const nextEligible = state.boxes.findIndex((b, idx) => {
-            if (idx <= state.activeBoxIndex || !b.enabled || b.status !== 'bet') return false;
-            return evaluateRussianHand(b.cards).primary.rank >= 1;
-        });
+        box.buyAnswered=true;
+        const nextEligible=queue.find(i=>eligible(state.boxes[i])) ?? -1;
 
         if (nextEligible !== -1) {
             state.activeBoxIndex = nextEligible;
+            conceal();
             computeBuyDealerForActiveBox();
             renderAll();
         } else {
@@ -1789,55 +1911,73 @@
     }
 
     /* ==================== BUILDER MODE ==================== */
-    function renderBuilderControls() {
-        const targetsEl = document.getElementById('builder-target-buttons');
-        const deckEl = document.getElementById('builder-deck-grid');
-        if (!targetsEl || !deckEl) return;
-
-        const targets = [{ id: 'dealer_0', label: 'Карта дилера' }];
-        state.boxes.forEach(b => {
-            if (b.enabled) {
-                b.cards.forEach((_, idx) => {
-                    targets.push({ id: `box_${b.index}_${idx}`, label: `Б${b.index + 1}-К${idx + 1}` });
-                });
-            }
-        });
-
-        targetsEl.innerHTML = '';
-        targets.forEach(t => {
-            const btn = document.createElement('button');
-            btn.className = `chip-preset ${state.builderTarget === t.id ? 'active' : ''}`;
-            btn.textContent = t.label;
-            btn.onclick = () => {
-                state.builderTarget = t.id;
-                renderBuilderControls();
-            };
-            targetsEl.appendChild(btn);
-        });
-
-        const used = getAllKnownCardIds();
-        const fullDeck = createDeck();
-        deckEl.innerHTML = '';
-        fullDeck.forEach(card => {
-            const btn = document.createElement('button');
-            btn.className = `deck-picker-btn ${card.isRed ? 'red' : ''}`;
-            btn.textContent = card.label;
-            btn.disabled = used.has(card.id);
-            btn.onclick = () => {
-                if (state.builderTarget === 'dealer_0') {
-                    state.dealerCards[0] = card;
-                } else if (state.builderTarget.startsWith('box_')) {
-                    const [, bIdx, cIdx] = state.builderTarget.split('_').map(Number);
-                    if (state.boxes[bIdx]) state.boxes[bIdx].cards[cIdx] = card;
-                }
-                rebuildBuilderDeck();
-                recomputeActiveBoxEV();
-                renderBuilderControls();
-                renderAll();
-            };
-            deckEl.appendChild(btn);
-        });
+    function slots(){
+        const list=[{cards:state.dealerCards,i:0,name:'Дилер'}];
+        for(const b of state.boxes) if(b.enabled) b.cards.forEach((c,i)=>list.push({cards:b.cards,i,name:'Б'+(b.index+1)}));
+        return list;
     }
+    function layout(){return slots().map(s=>s.cards[s.i].id);}
+    function setLayout(ids){
+        const list=slots();
+        if(!editable() || !Array.isArray(ids) || ids.length!==list.length || new Set(ids).size!==ids.length) return false;
+        const cards=ids.map(id=>FULL_DECK.find(c=>c.id===id));
+        if(cards.some(c=>!c)) return false;
+        list.forEach((s,i)=>s.cards[s.i]=cards[i]);
+        for(const b of state.boxes){ b.selectedCardIndices.clear(); b.insuranceAnte=0; b.evData=null; }
+        rebuildBuilderDeck();
+        recomputeActiveBoxEV();
+        renderAll();
+        return true;
+    }
+    function editLayout(ids){
+        const before=layout();
+        if(setLayout(ids)){undo.push(before);if(undo.length>60)undo.shift();return true;}
+        return false;
+    }
+    function renderBuilderControls(){
+        const targets=el('builder-target-buttons'), deck=el('builder-deck-grid');
+        const list=slots(), ids=layout();
+        const pos=state.builderTarget;
+        targets.innerHTML=deck.innerHTML='';
+        list.forEach((s,i)=>{
+            const btn=document.createElement('button');
+            btn.className='chip-preset'+(pos===i?' active':'');
+            btn.textContent=s.name+' · '+s.cards[s.i].label;
+            btn.onclick=()=>{state.builderTarget=i;renderBuilderControls();};
+            targets.appendChild(btn);
+        });
+        for(const c of FULL_DECK){
+            const btn=document.createElement('button'), old=ids.indexOf(c.id);
+            btn.className='deck-picker-btn'+(c.isRed?' red':'')+(old>=0?' taken':'');
+            btn.textContent=c.label;
+            btn.title=old>=0?'Поменять местами • '+list[old].name:'Поставить карту';
+            btn.onclick=()=>{
+                const next=ids.slice();
+                if(old>=0)next[old]=ids[pos];
+                next[pos]=c.id;
+                state.builderTarget=(pos+1)%list.length;
+                if(old===pos)renderBuilderControls();else editLayout(next);
+            };
+            deck.appendChild(btn);
+        }
+        el('undoEdit').disabled=!undo.length;
+    }
+    el('undoEdit').onclick=()=>{if(editable() && undo.length)setLayout(undo.pop());};
+    el('mixHand').onclick=()=>{
+        const ids=layout(), start=state.builderTarget?1+5*Math.floor((state.builderTarget-1)/5):0, count=start?5:1;
+        ids.splice(start,count);
+        ids.splice(start,0,...shuffle(FULL_DECK.filter(c=>!ids.includes(c.id))).slice(0,count).map(c=>c.id));
+        editLayout(ids);
+    };
+    el('saveHand').onclick=()=>{
+        try{localStorage.setItem('rp.layout.'+layout().length,JSON.stringify(layout()));el('layoutNote').textContent='Расклад сохранён для этого числа боксов.';}
+        catch{el('layoutNote').textContent='Браузер блокирует сохранение.';}
+    };
+    el('loadHand').onclick=()=>{
+        let ids;
+        try{ids=JSON.parse(localStorage.getItem('rp.layout.'+layout().length));}catch{}
+        el('layoutNote').textContent=editLayout(ids)?'Расклад восстановлен.':'Нет сохранения для этого числа боксов.';
+    };
 
     /* ==================== RENDERING ==================== */
     function renderCardEl(card, isSelected = false, onClick = null) {
@@ -1871,7 +2011,7 @@
         }
 
         panel.classList.remove('hidden');
-        const excludeIds = getAllKnownCardIds();
+        const excludeIds = visibleIds();
         const boxExclude = new Set([...excludeIds].filter(id => !box.cards.some(c => c.id === id)));
         const breakdown = calculateInsuranceBreakdown(box, state.dealerCards[0], boxExclude);
 
@@ -1883,6 +2023,7 @@
             btn.textContent = val === 0
                 ? `Без страховки (${formatEV(0)})`
                 : `${val} A (${formatEV(opt.pureInsEV)})`;
+            if(state.mode==='exam'||!rules.tips)btn.textContent=val?val+' A':'Без страховки';
             btn.onclick = () => setInsurance(val);
             presetsContainer.appendChild(btn);
         });
@@ -1893,7 +2034,7 @@
         document.getElementById('ins-selected-val').textContent = `${box.insuranceAnte.toFixed(1)} A`;
         const liveEvEl = document.getElementById('ins-live-ev');
         if (liveEvEl) {
-            if (state.mode === 'exam') {
+            if ((state.mode === 'exam' || !rules.tips)) {
                 liveEvEl.textContent = 'скрыто';
                 liveEvEl.style.color = '#94a3b8';
             } else {
@@ -1904,8 +2045,8 @@
 
         const analysisBox = document.getElementById('ins-analysis-box');
         if (analysisBox) {
-            if (state.mode === 'exam') {
-                analysisBox.innerHTML = `<span style="color:#94a3b8;">В режиме «Экзамен» разбор страховки появится в разделе «Разбор ходов» после решения.</span>`;
+            if ((state.mode === 'exam' || !rules.tips)) {
+                analysisBox.innerHTML = `<span style="color:#94a3b8;">Разбор страховки появится в разделе «Разбор ходов» после решения.</span>`;
             } else {
                 analysisBox.innerHTML = `
                     <div><strong>Разбор страховки (комбинация ${pEval.primary.name}, макс. ${breakdown.maxIns.toFixed(1)} A):</strong> ${breakdown.verdict}</div>
@@ -1934,8 +2075,8 @@
             `🔄 Бокс #${box.index + 1} (${pEval.primary.name} ${pEval.totalPayout}:1): У дилера «Нет игры»! Докупить игру дилеру (заменить ${bd.replacedCard.label}) за 1 A?`;
 
         const analysisEl = document.getElementById('buy-dealer-analysis');
-        if (state.mode === 'exam') {
-            analysisEl.innerHTML = `<span style="color:#cbd5e1;">Режим «Экзамен»: примите решение о докупе игры дилеру за 1 A. Подробный расчёт EV появится в разборе ходов.</span>`;
+        if ((state.mode === 'exam' || !rules.tips)) {
+            analysisEl.innerHTML = `<span style="color:#cbd5e1;">Примите решение о докупе игры дилеру за 1 A. Подробный расчёт EV появится в разборе ходов.</span>`;
         } else {
             analysisEl.innerHTML = `
                 <div>
@@ -1954,6 +2095,10 @@
     }
 
     function renderAll() {
+        el('builder-panel').classList.toggle('hidden',!editable());
+        if(editable())renderBuilderControls();
+        el('ins-rule').disabled=state.currentHandSteps.length>0;
+        el('partyBtn').textContent='Настройки партии · '+queue.length+(['',' бокс',' бокса',' бокса',' бокса',' боксов'][queue.length]);
         document.getElementById('stat-hand-num').textContent = state.handNumber;
 
         const brEl = document.getElementById('stat-bankroll');
@@ -2001,23 +2146,30 @@
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'box-toggle';
             toggleBtn.textContent = box.enabled ? 'Вкл' : 'Выкл';
+            toggleBtn.disabled=state.currentHandSteps.length>0 || (box.enabled && queue.length===1);
             toggleBtn.onclick = () => {
+                if(toggleBtn.disabled)return;
                 box.enabled = !box.enabled;
                 if (state.mode === 'builder') {
-                    if (state.phase === 'decision_boxes') fillBuilderBoxes(); else setupBuilderBoard();
+                if (state.phase === 'decision_boxes') fillBuilderBoxes(); else setupBuilderBoard();
                 } else dealNewHand();
             };
             hdr.appendChild(toggleBtn);
             slot.appendChild(hdr);
 
-            if (box.enabled && box.cards.length > 0) {
+            if(box.enabled && !isTurn && state.phase!=='showdown' && rules.view==='own'){
+                const hidden=document.createElement('div');
+                hidden.className='cards-row';
+                hidden.innerHTML='<div class="card back"></div>'.repeat(5);
+                slot.appendChild(hidden);
+            } else if (box.enabled && box.cards.length > 0) {
                 const cRow = document.createElement('div');
                 cRow.className = 'cards-row';
                 box.cards.forEach((c, idx) => {
                     const sel = box.selectedCardIndices.has(idx);
-                    cRow.appendChild(renderCardEl(c, sel, (state.phase === 'decision_boxes' && isTurn && box.status === 'playing') ? () => {
+                    cRow.appendChild(renderCardEl(c, sel, (state.phase === 'decision_boxes' && !box.hasExchangedOrBought && maxSwap()>0 && isTurn && box.status === 'playing') ? () => {
                         if (box.selectedCardIndices.has(idx)) box.selectedCardIndices.delete(idx);
-                        else box.selectedCardIndices.add(idx);
+                        else if(box.selectedCardIndices.size<maxSwap()) box.selectedCardIndices.add(idx);
                         renderAll();
                     } : null));
                 });
@@ -2048,6 +2200,14 @@
                 slot.appendChild(empty);
             }
 
+            if(state.phase==='decision_boxes' && box.enabled){
+                const tag=document.createElement('button');
+                tag.className='chip-preset';
+                tag.disabled=isTurn || rules.order!=='free' || box.status!=='playing';
+                tag.textContent=isTurn?'Ваш ход':box.status==='folded'?'Фолд':box.status==='bet'?'Бет':rules.order==='free'?'Ходить здесь':'Очередь '+(queue.indexOf(box.index)+1);
+                if(!tag.disabled) tag.onclick=()=>selectSeat(box.index);
+                slot.appendChild(tag);
+            }
             boxesEl.appendChild(slot);
         });
 
@@ -2097,7 +2257,7 @@
             return;
         }
 
-        promptEl.textContent = `Ход Бокса #${box.index + 1} (кликните по картам, чтобы выбрать для обмена)`;
+        promptEl.textContent='Ход бокса №'+(box.index+1)+(box.hasExchangedOrBought?' · Бет или фолд':maxSwap()?' · Выберите до '+maxSwap()+' карт для обмена':' · Обмен недоступен');
 
         const foldLoss = box.antePaid + box.exchangePaid;
         const foldBtn = document.createElement('button');
@@ -2124,15 +2284,16 @@
             buyBtn.textContent = 'Купить 6-ю карту (−1 A)';
             buyBtn.onclick = () => handlePlayerAction('buy6');
 
-            btnWrap.appendChild(exBtn);
-            btnWrap.appendChild(buyBtn);
+            exBtn.disabled=!box.selectedCardIndices.size;
+            if(maxSwap())btnWrap.appendChild(exBtn);
+            if(rules.six && drawLimit()>0)btnWrap.appendChild(buyBtn);
         }
     }
 
     function renderHelperStrip() {
         const strip = document.getElementById('table-helper-strip');
-        if (state.mode === 'exam' && (state.phase === 'decision_boxes' || state.phase === 'buy_dealer_stage')) {
-            strip.innerHTML = `<span style="color:#94a3b8;">📝 Режим «Экзамен»: EV-подсказки скрыты до завершения хода.</span>`;
+        if ((state.mode === 'exam' || !rules.tips) && (state.phase === 'decision_boxes' || state.phase === 'buy_dealer_stage')) {
+            strip.textContent='Подсказки EV отключены.';
             return;
         }
 
@@ -2154,9 +2315,10 @@
             }
 
             strip.innerHTML = `
-                <div><strong>EV-анализ Бокса #${box.index + 1}</strong> (вероятность «Нет игры» у дилера: <strong class="mono">${(d.dealerNoGameProb * 100).toFixed(0)}%</strong>):</div>
+                <div><strong>Оценка EV Бокса #${box.index + 1}</strong> (вероятность «Нет игры» у дилера: <strong class="mono">${(d.dealerNoGameProb * 100).toFixed(0)}%</strong>):</div>
                 <div style="margin-top:4px;">${optsHtml}</div>
                 ${topExHtml}
+                <small>Для обмена и шестой карты используется приближение с исходным распределением дилера. Крупные обмены оцениваются по выборке.</small>
             `;
         } else if (state.phase === 'buy_dealer_stage' && box && box.buyDealerData) {
             strip.innerHTML = `Этап докупа игры дилеру: сравните гарантированный выигрыш по Анте с математическим ожиданием замены старшей карты дилера.`;
@@ -2204,6 +2366,7 @@
 
     document.getElementById('ins-rule').addEventListener('change', function() {
         state.insMinRank = Number(this.value);
+        rules.cover=state.insMinRank;
         state.boxes.forEach(b => { b.insuranceAnte = 0; });
         renderAll();
     });
@@ -2213,3 +2376,4 @@
 </script>
 </body>
 </html>
+
