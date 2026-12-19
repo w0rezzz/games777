@@ -416,6 +416,16 @@
             background: rgba(6, 26, 18, 0.92);
         }
 
+        .seat-bankroll {
+            display:flex; flex-wrap:wrap; align-items:center;
+            justify-content:space-between; gap:4px 8px;
+            padding:6px 9px; border-radius:9px;
+            background:rgba(0,0,0,.26); color:#c1d8ce;
+            font-size:12px; font-weight:600;
+        }
+        .seat-bankroll strong { font-size:15px; font-variant-numeric:tabular-nums; color:#f1f5f9; }
+        .seat-bankroll.gain strong { color:#6ee7b7; }
+        .seat-bankroll.loss strong { color:#fda4af; }
         .box-header {
             display: flex;
             align-items: center;
@@ -2426,7 +2436,7 @@
 
             const hdr = document.createElement('div');
             hdr.className = 'box-header';
-            hdr.innerHTML='<span>№ '+(box.index+1)+' · '+({human:'Игрок',ev:'EV',blind:'Тёмный',safe:'Бот'})[role(box)]+' · '+balances[box.index].toFixed(1)+' A</span>';
+            hdr.innerHTML='<span>№ '+(box.index+1)+' · '+({human:'Игрок',ev:'Бот по EV',blind:'Тёмный',safe:'Бот без обмена'})[role(box)]+'</span>';
 
             const toggleBtn = document.createElement('button');
             toggleBtn.className = 'box-toggle';
@@ -2441,6 +2451,17 @@
             };
             hdr.appendChild(toggleBtn);
             slot.appendChild(hdr);
+            if(box.enabled){
+                const bank=document.createElement('div'), amount=document.createElement('strong');
+                const value=balances[box.index], sign=value>0?'+':'';
+                bank.className='seat-bankroll'+(value>0?' gain':value<0?' loss':'');
+                bank.title='Результат бокса с начала сессии, без незавершённых ставок';
+                bank.textContent='Банкролл';
+                amount.textContent=sign+value.toFixed(1)+' A';
+                if(rules.unit!==1)amount.textContent+=' · '+sign+(value*rules.unit).toLocaleString('ru-RU')+' ф.';
+                bank.appendChild(amount);
+                slot.appendChild(bank);
+            }
 
             if(box.enabled && !(isTurn&&role(box)==='human') && state.phase!=='showdown' && !publicHand(box)){
                 const hidden=document.createElement('div');
