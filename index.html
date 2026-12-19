@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Русский Покер — EV Тренажёр (v4)</title>
+    <title>Русский Покер — EV Тренажёр (v4.1)</title>
     <style>
         :root {
             --bg-app: #060913;
@@ -632,7 +632,7 @@
     <section id="menu-screen" class="hidden">
         <div class="menu-header">
             <h1 class="menu-title">Русский Покер — EV Тренажёр</h1>
-            <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v4 · настройки партии · конструктор раздач</p>
+            <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v4.1 · настройки партии · конструктор раздач</p>
             <p class="menu-subtitle">
                 1 дилер и от 1 до 5 активных боксов • Полный цикл раздачи: обмены (1–5 карт), 6-я карта, страховка и докуп игры дилеру
             </p>
@@ -794,7 +794,8 @@
                 <button class="btn" onclick="closeModal('rules-modal')">✕ Закрыть</button>
             </div>
             <div style="font-size:13.5px; line-height:1.6; color:#cbd5e1; display:flex; flex-direction:column; gap:10px;">
-                <p><strong>1. Базовые ставки:</strong> Каждый активный бокс ставит <strong>Анте (1 A)</strong>. Если вы сделали обмен или купили 6-ю карту (<strong>+1 A</strong>), а затем сбросили, суммарная потеря по боксу составляет <strong>−2.00 A</strong> (1 A Анте + 1 A за обмен).</p>
+                <p><strong>Порядок игры.</strong> Сначала каждый бокс выбирает бет, фолд, обмен или шестую карту. После первого круга нажмите «Раздать карты». Дилер выдаст их в порядке очереди стола. На втором круге получившие карты боксы выбирают бет или фолд без повторного обмена. Затем открывается дилер.</p>
+            <p><strong>1. Базовые ставки:</strong> Каждый активный бокс ставит <strong>Анте (1 A)</strong>. Если вы сделали обмен или купили 6-ю карту (<strong>+1 A</strong>), а затем сбросили, суммарная потеря по боксу составляет <strong>−2.00 A</strong> (1 A Анте + 1 A за обмен).</p>
                 <p><strong>2. Квалификация дилера:</strong> У дилера «есть игра», если его комбинация не младше <strong>Туз-Король (AK)</strong>.</p>
                 <p><strong>3. Докуп игры дилеру (за 1 A):</strong> Если у дилера «Нет игры», а у вас есть оплачиваемая комбинация (обычно от Сета/Стрита и выше), вы можете за <strong>1 A</strong> заменить старшую карту дилера из колоды. Если у дилера соберётся игра младше вашей — вы получите выплату по таблице за Бет вместо 1 A по Анте; если у дилера снова «Нет игры» — Анте не оплачивается (0 A, минус 1 A за докуп); если дилер переедет вашу руку — вы проиграете Анте + Бет + 1 A за докуп.</p>
                 <p><strong>4. Страховка от «Нет игры»:</strong> Условия зависят от казино (может не быть вовсе или начинаться от Сета / Стрита) — задаются переключателем «Страховка в казино» над кнопками хода. Оплачивается <strong>1:1</strong> при «Нет игры» дилера. Плюсова на дистанции при <span class="mono">P(Нет игры) &gt; 50%</span>.</p>
@@ -1237,7 +1238,7 @@
         state.phase = 'decision_boxes';
         state.activeBoxIndex=makeQueue();
         undo=[];state.builderTarget=0;el('layoutNote').textContent='';
-        state.boxes.forEach(b=>b.buyAnswered=false);
+        state.boxes.forEach(b=>{b.buyAnswered=false;b.pending=null;});
         conceal();
         rebuildBuilderDeck();
         recomputeActiveBoxEV();
@@ -1404,7 +1405,10 @@
             el('pass').showModal();
         }
     }
-    function drawLimit(){return Math.max(0,state.deck.length-4-Number(rules.buy<=10));}
+    function reservedDraws(){
+        return state.boxes.reduce((sum,b)=>sum+(b.pending?.length||0),0);
+    }
+    function drawLimit(){return Math.max(0,state.deck.length-reservedDraws()-4-Number(rules.buy<=10));}
     function maxSwap(){return Math.min(drawLimit(),rules.limit);}
     function visibleIds(){
         if(rules.view==='all') return getAllKnownCardIds();
@@ -1553,7 +1557,7 @@
         state.phase = 'decision_boxes';
         state.activeBoxIndex=makeQueue();
         undo=[];state.builderTarget=0;el('layoutNote').textContent='';
-        state.boxes.forEach(b=>b.buyAnswered=false);
+        state.boxes.forEach(b=>{b.buyAnswered=false;b.pending=null;});
         conceal();
         recomputeActiveBoxEV();
         renderAll();
@@ -1576,8 +1580,29 @@
             recomputeActiveBoxEV();
             renderAll();
         } else {
-            revealDealerAndCheckBuyGame();
+            if(reservedDraws()){
+                state.phase='draw_pending';
+                state.activeBoxIndex=-1;
+                renderAll();
+            } else revealDealerAndCheckBuyGame();
         }
+    }
+
+    // Only the dealer draws. Until then all original cards remain known to the same seats.
+    function dealPending(){
+        if(state.phase!=='draw_pending' || !reservedDraws()) return;
+        for(const i of queue){
+            const b=state.boxes[i];
+            if(!b.pending)continue;
+            for(const pos of b.pending){
+                if(pos<5)b.discarded.push(b.cards[pos]);
+                b.cards[pos]=state.deck.pop();
+            }
+            b.pending=null;
+            b.status='playing';
+        }
+        state.phase='decision_boxes';
+        advanceAfterBoxDecision();
     }
 
     window.setInsurance = function(val) {
@@ -1727,24 +1752,15 @@
         } else if (actionType === 'bet') {
             box.status = 'bet';
             advanceAfterBoxDecision();
-        } else if (actionType === 'buy6') {
-            box.exchangePaid += 1.0;
-            box.hasExchangedOrBought = true;
-            box.cards.push(state.deck.pop());
+        } else if(actionType==='buy6'||actionType==='exchange'){
+            box.pending=actionType==='buy6'?[5]:[...box.selectedCardIndices].sort((a,b)=>a-b);
+            box.exchangePaid=1;
+            box.hasExchangedOrBought=true;
             box.selectedCardIndices.clear();
-            recomputeActiveBoxEV();
-            renderAll();
-        } else if (actionType === 'exchange') {
-            box.exchangePaid += 1.0;
-            box.hasExchangedOrBought = true;
-            const toReplace = [...box.selectedCardIndices].sort((a, b) => b - a);
-            for (const idx of toReplace) {
-                box.discarded.push(box.cards[idx]);
-                box.cards[idx] = state.deck.pop();
-            }
-            box.selectedCardIndices.clear();
-            recomputeActiveBoxEV();
-            renderAll();
+            box.evData=null;
+            box.status='pending';
+            advanceAfterBoxDecision();
+
         }
     };
 
@@ -2166,6 +2182,12 @@
                 const cRow = document.createElement('div');
                 cRow.className = 'cards-row';
                 box.cards.forEach((c, idx) => {
+                    if(box.pending?.includes(idx)){
+                        const back=document.createElement('div');
+                        back.className='card back';
+                        cRow.appendChild(back);
+                        return;
+                    }
                     const sel = box.selectedCardIndices.has(idx);
                     cRow.appendChild(renderCardEl(c, sel, (state.phase === 'decision_boxes' && !box.hasExchangedOrBought && maxSwap()>0 && isTurn && box.status === 'playing') ? () => {
                         if (box.selectedCardIndices.has(idx)) box.selectedCardIndices.delete(idx);
@@ -2178,7 +2200,7 @@
                 const pEval = evaluateRussianHand(box.cards);
                 const badge = document.createElement('div');
                 badge.className = 'box-hand-badge';
-                badge.textContent = `${pEval.primary.name}${pEval.totalPayout > 0 ? ` (${pEval.totalPayout}:1)` : ''}`;
+                badge.textContent = box.pending?'Ожидание выдачи':`${pEval.primary.name}${pEval.totalPayout > 0 ? ` (${pEval.totalPayout}:1)` : ''}`;
                 slot.appendChild(badge);
 
                 const invested = box.antePaid + box.exchangePaid + box.buyDealerPaid + (box.status === 'bet' || box.status === 'done' ? 2.0 : 0);
@@ -2200,11 +2222,11 @@
                 slot.appendChild(empty);
             }
 
-            if(state.phase==='decision_boxes' && box.enabled){
+            if(['decision_boxes','draw_pending'].includes(state.phase) && box.enabled){
                 const tag=document.createElement('button');
                 tag.className='chip-preset';
                 tag.disabled=isTurn || rules.order!=='free' || box.status!=='playing';
-                tag.textContent=isTurn?'Ваш ход':box.status==='folded'?'Фолд':box.status==='bet'?'Бет':rules.order==='free'?'Ходить здесь':'Очередь '+(queue.indexOf(box.index)+1);
+                tag.textContent=box.pending?(box.pending[0]===5?'Ждёт 6-ю':'Обмен · '+box.pending.length):isTurn?'Ваш ход':box.status==='folded'?'Фолд':box.status==='bet'?'Бет':rules.order==='free'?'Ходить здесь':'Очередь '+(queue.indexOf(box.index)+1);
                 if(!tag.disabled) tag.onclick=()=>selectSeat(box.index);
                 slot.appendChild(tag);
             }
@@ -2221,7 +2243,15 @@
         const promptEl = document.getElementById('turn-prompt');
         const btnWrap = document.getElementById('action-buttons');
         btnWrap.innerHTML = '';
-
+        if(state.phase==='draw_pending'){
+            promptEl.textContent='Первый круг завершён. Боксы на выдачу: '+queue.filter(i=>state.boxes[i].pending).map(i=>'№'+(i+1)).join(' → ');
+            const btn=document.createElement('button');
+            btn.className='btn btn-emerald';
+            btn.textContent='Раздать карты ('+reservedDraws()+')';
+            btn.onclick=dealPending;
+            btnWrap.appendChild(btn);
+            return;
+        }
         if (state.phase === 'showdown') {
             promptEl.textContent = 'Раздача завершена. Посмотрите итоги на боксах или перейдите к следующей раздаче.';
             const nextBtn = document.createElement('button');
@@ -2257,7 +2287,7 @@
             return;
         }
 
-        promptEl.textContent='Ход бокса №'+(box.index+1)+(box.hasExchangedOrBought?' · Бет или фолд':maxSwap()?' · Выберите до '+maxSwap()+' карт для обмена':' · Обмен недоступен');
+        promptEl.textContent=(box.hasExchangedOrBought?'Второй круг · Бокс №':'Первый круг · Бокс №')+(box.index+1)+(box.hasExchangedOrBought?' · Бет или фолд':maxSwap()?' · Выберите до '+maxSwap()+' карт для обмена':' · Обмен недоступен');
 
         const foldLoss = box.antePaid + box.exchangePaid;
         const foldBtn = document.createElement('button');
@@ -2292,6 +2322,10 @@
 
     function renderHelperStrip() {
         const strip = document.getElementById('table-helper-strip');
+        if(state.phase==='draw_pending'){
+            strip.textContent='Дилер выдаст карты по очереди. Затем только боксы с обменом или шестой картой выбирают бет или фолд.';
+            return;
+        }
         if ((state.mode === 'exam' || !rules.tips) && (state.phase === 'decision_boxes' || state.phase === 'buy_dealer_stage')) {
             strip.textContent='Подсказки EV отключены.';
             return;
