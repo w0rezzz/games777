@@ -733,6 +733,19 @@
                 <div class="dealer-zone">
                     <div class="dealer-label" id="dealer-status-label">Дилер • Квалификация от Туз-Король (AK)</div>
                     <div class="cards-row" id="dealer-cards"></div>
+                    <div class="dealer-tools">
+                <!-- INSURANCE RULE -->
+                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#cbd5e1;">
+                    🛡️ Страховка в казино:
+                    <select id="ins-rule" class="auth-input" style="width:auto; padding:5px 10px; user-select:auto;">
+                        <option value="5">от Стрита</option>
+                        <option value="4">от Сета</option>
+                        <option value="0">нет страховки</option>
+                    </select>
+                </div>
+
+                        <div class="empty-seats" id="empty-seats"></div>
+                    </div>
                 </div>
 
                 <!-- 5 BOXES -->
@@ -751,16 +764,6 @@
                     </div>
                     <div class="builder-grid" id="builder-deck-grid"></div>
 <details><summary style="cursor:pointer;margin:10px 0">Код сценария · импорт и экспорт</summary><p>Д1–Д4 — закрытые карты дилера, затем добор по порядку. Подсказки не используют план. При докупе дилер берёт следующую свободную карту. Код хранит порядок всех карт и число боксов. Настройки стола выбираются отдельно.</p><textarea id="scenario" rows="3"></textarea><div class="partyRow"><button class="btn" id="exportGame">Создать код</button><button class="btn" id="importGame">Применить код</button></div></details>
-                </div>
-
-                <!-- INSURANCE RULE -->
-                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#cbd5e1;">
-                    🛡️ Страховка в казино:
-                    <select id="ins-rule" class="auth-input" style="width:auto; padding:5px 10px; user-select:auto;">
-                        <option value="5">от Стрита</option>
-                        <option value="4">от Сета</option>
-                        <option value="0">нет страховки</option>
-                    </select>
                 </div>
 
                 <!-- INSURANCE PANEL -->
@@ -867,6 +870,53 @@
 #builder-target-buttons .locked{outline:2px solid #fbbf24}
 #scenario{width:100%;background:#0b1528;color:#bbf7d0;padding:10px;border:1px solid #334155;border-radius:8px;user-select:text}
 @media(prefers-reduced-motion:no-preference){.dealt{animation:dealIn .28s ease-out both}@keyframes dealIn{from{transform:translateY(-13px);opacity:0}to{transform:none;opacity:1}}}
+.dealer-tools,.empty-seats{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.empty-seats:empty{display:none}
+.empty-seats .box-toggle{font-size:12px;padding:5px 9px}
+.boxes-grid{width:100%;margin:auto;max-width:var(--seat-width)}
+@media(min-width:1100px){
+.topbar{padding:7px 12px;gap:6px}
+.topbar-left,.topbar-right{gap:6px}
+.topbar .btn{padding:8px 10px}
+.table-wrapper{padding:10px 14px;gap:10px}
+.poker-table,.control-dock{max-width:var(--table-width,1440px)}
+.table-wrapper:has(.seats-5){--table-width:1780px}
+.table-wrapper:has(.seats-4){--table-width:1540px}
+.poker-table{padding:10px 14px 12px;gap:10px;border-width:7px;border-radius:26px}
+.dealer-zone{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding-bottom:9px}
+.dealer-label{justify-self:end;text-align:center}
+.dealer-tools{justify-self:start;align-items:flex-start;flex-direction:column}
+.boxes-grid{grid-template-columns:repeat(var(--seat-count),minmax(0,1fr));gap:10px}
+.box-slot{min-width:0;padding:8px 10px;gap:5px}
+.box-slot .cards-row{flex-wrap:nowrap;gap:4px;padding-top:5px;min-height:0}
+.box-slot .card{min-width:0;flex:0 1 50px;padding:3px}
+.seat-bankroll{padding:3px 8px}
+.control-dock{padding:10px 14px;gap:8px}
+#table-helper-strip{padding:10px 12px}
+.ev-lead{padding:10px 16px;gap:5px}
+.ev-row{padding:4px 10px}
+.ev-more{margin-top:8px}
+.ev-more summary{padding:7px 10px}
+.insurance-bar{padding:8px 12px;gap:5px}
+#ins-analysis-box{margin-top:0!important;padding-top:4px!important}
+}
+@media(min-width:1100px) and (max-height:850px){
+.topbar{position:static}
+.box-slot{gap:4px;padding:6px 8px}
+.dealer-zone{padding-bottom:5px}
+.dealer-zone .card{height:60px;width:44px;padding:2px 4px}
+.dealer-zone .cards-row{min-height:60px}
+.ev-row{padding-block:2px}
+.ev-lead{gap:3px;padding-block:6px}
+.table-wrapper{gap:7px;padding-block:7px}
+.poker-table{padding-block:7px;gap:6px}
+.control-dock{padding-block:7px;gap:6px}
+}
+@media(min-width:1100px) and (max-width:1460px){
+.seats-5 .card{padding:2px;font-size:12px}
+.seats-5 .card-center{font-size:16px}
+.seats-5 .cards-row{gap:2px}
+}
 </style>
 <dialog id="progressDlg"><form method="dialog"><button class="btn" style="float:right">Закрыть</button></form><h3>Динамика сессии</h3><div id="trends"></div><button class="btn btn-emerald" id="drill">Повторить сложную раздачу</button></dialog>
 <dialog id="party"><form id="partyForm">
@@ -2452,6 +2502,11 @@
         // Boxes
         const boxesEl = document.getElementById('boxes-container');
         boxesEl.innerHTML = '';
+        const emptySeats=el('empty-seats');
+        emptySeats.innerHTML='';
+        const count=state.boxes.filter(b=>b.enabled).length;
+        boxesEl.className='boxes-grid seats-'+count;
+        boxesEl.style.cssText='--seat-count:'+count+';--seat-width:'+(count===1?490:count===2?1040:count===3?1320:1800)+'px';
         state.boxes.forEach(box => {
             const slot = document.createElement('div');
             const isTurn = ((state.phase === 'decision_boxes' || state.phase === 'buy_dealer_stage') &&
@@ -2473,6 +2528,11 @@
                 if (state.phase === 'decision_boxes') fillBuilderBoxes(); else setupBuilderBoard();
                 } else dealNewHand();
             };
+            if(!box.enabled){
+                toggleBtn.textContent='+ Бокс №'+(box.index+1);
+                if(!toggleBtn.disabled)emptySeats.appendChild(toggleBtn);
+                return;
+            }
             hdr.appendChild(toggleBtn);
             slot.appendChild(hdr);
             if(box.enabled){
