@@ -634,6 +634,17 @@
         .deck-picker-btn.red { color: #f87171; }
         .deck-picker-btn:disabled { opacity: 0.25; cursor: not-allowed; }
     </style>
+<style>
+.coach{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 15px/1.45 system-ui,sans-serif;color:#deefff}
+.coach[hidden],.coach [hidden]{display:none}
+.coach span{flex:1 1 300px}
+.coach button,.coachStart{cursor:pointer;border:1px solid #388a9c;border-radius:9px;padding:7px 12px;background:#103347;color:#abf6ee;font:650 15px/1.35 system-ui,sans-serif}
+.coach button:hover,.coachStart:hover{background:#175068}
+#coachHelp{width:min(500px,92vw);box-sizing:border-box;padding:22px;border:1px solid #34516a;border-radius:16px;background:#101e31;color:#e3edf8;font:400 16px/1.5 system-ui,sans-serif;max-height:88vh;overflow:auto}
+#coachHelp::backdrop{background:#020817bd}
+#coachHelp strong,#coachHelp h2{color:#87efe1}
+#coachHelp h2{margin:0;font-size:21px}
+</style>
 </head>
 <body>
 
@@ -668,7 +679,8 @@
             <h1 class="menu-title">Русский Покер — EV Тренажёр</h1>
             <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v5.1 · настройки партии · конструктор раздач</p>
             <p class="menu-subtitle">
-                1 дилер и от 1 до 5 активных боксов • Полный цикл раздачи: обмены (1–5 карт), 6-я карта, страховка и докуп игры дилеру
+                Впервые за столом? Играйте против дилера. Бокс — это место игрока за столом.<br>
+                <button class="coachStart" style="margin-top:12px" onclick="setCoach(true);startMode('hints')">Начать свободную игру с подсказками →</button>
             </p>
         </div>
 
@@ -788,6 +800,11 @@
                 </div>
 
                 <!-- ACTION BAR -->
+                <div class="coach" id="coachBar" hidden>
+                    <button id="coachSwitch" onclick="setCoach(!this.dataset.on)">Подсказки</button>
+                    <span id="coachLine" aria-live="polite"></span>
+                    <button id="coachMore" onclick="document.getElementById('coachHelp').showModal()">Что значат кнопки?</button>
+                </div>
                 <div class="action-bar">
                     <div style="font-size:13.5px; font-weight:700; color:#f8fafc;" id="turn-prompt">
                         Нажмите «Новая раздача», чтобы начать
@@ -919,8 +936,18 @@
 }
 </style>
 <dialog id="progressDlg"><form method="dialog"><button class="btn" style="float:right">Закрыть</button></form><h3>Динамика сессии</h3><div id="trends"></div><button class="btn btn-emerald" id="drill">Повторить сложную раздачу</button></dialog>
+<dialog id="coachHelp" aria-labelledby="coachTitle">
+<h2 id="coachTitle">Как сыграть раздачу</h2>
+<p>Найдите бокс с золотой рамкой. Чтобы выиграть при сравнении, соберите комбинацию сильнее, чем у дилера. 1 A — начальная ставка (анте). Она уже внесена.</p>
+<p><strong>Сбросить</strong> — выйти из раздачи и потерять вложенное. <strong>Бет</strong> — поставить ещё 2 A и играть с текущей рукой.</p>
+<p><strong>Обменять</strong> — отметьте карты, которые хотите отдать. Весь обмен стоит 1 A. <strong>Купить 6-ю</strong> — сохранить все пять и получить ещё одну за 1 A. Эти действия доступны по правилам стола только в первом круге.</p>
+<p><strong>EV</strong> — средний результат хода в анте по оценке тренажёра. Чем выше, тем лучше. Например, −0,3 лучше −1. Даже лучший ход может привести к проигрышу.</p>
+<p><strong>Настройки партии</strong> вверху открывают выбор ботов, порядка хода, видимости карт и подсказок EV. Изменения применяются с новой раздачи.</p>
+<form method="dialog"><button class="coachStart">Вернуться к игре</button></form>
+</dialog>
 <dialog id="party"><form id="partyForm">
 <h2>Настройки партии</h2>
+<p style="width:100%;font-size:15px;line-height:1.45;color:#cbe9ff">Для игры с ботом выберите 2 бокса. Ниже в «Участниках» оставьте себе № 1, а для № 2 выберите бота. Для пяти мест выберите 5 боксов.</p>
 <label>Боксы<select id="seats"></select></label>
 <label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option><option value="custom">По боксам</option></select></label>
 <label>Порядок хода<select id="order"><option value="next">По очереди →</option><option value="back">В обратном порядке</option><option value="rotate">Смена первого каждую сдачу</option><option value="random">Случайный</option><option value="free">Выбираю сам</option></select></label>
@@ -935,7 +962,8 @@
 <label>Страховка при ничьей или поражении<select id="returnIns"><option value="1">Возвращать</option><option value="0">Списывать</option></select></label>
 <label>Предел страховки<select id="insCap"><option value="2">Вся выплата по бету</option><option value="1">Половина выплаты</option></select></label>
 <label>Цена анте в фишках<select id="unit"><option>1</option><option>5</option><option>10</option><option>25</option><option>50</option><option>100</option><option>500</option></select></label>
-<h3 style="width:100%">Участники · свободная игра</h3><div id="players" style="width:100%"></div>
+<h3 style="width:100%">Участники · свободная игра</h3>
+<p style="width:100%;font-size:15px;line-height:1.45;color:#cbe9ff">Чтобы настроить видимость отдельно для каждого места, выберите «Чужие карты → По боксам» выше.</p><div id="players" style="width:100%"></div>
 <p id="partyInfo"></p>
 <button class="btn btn-emerald">Начать новую раздачу</button><button type="button" class="btn" onclick="this.closest('dialog').close()">Отмена</button>
 </form></dialog>
@@ -1792,6 +1820,13 @@
     }
 
     /* ==================== NAVIGATION & MODALS ==================== */
+    let coachOn=true;
+    try{coachOn=localStorage.getItem('rp.coach')!=='off';}catch{}
+    window.setCoach=function(on){
+        coachOn=on;
+        try{localStorage.setItem('rp.coach',on?'on':'off');}catch{}
+        if(!inMenu)refreshCoach();
+    };
     window.startMode = function(mode) {
         state.mode = mode;
         rules={...defaults}; rotation=0;
@@ -2626,9 +2661,32 @@
         renderBuyDealerPanel();
         renderActionButtons();
         renderHelperStrip();
+        refreshCoach();
         afterPaint();
     }
 
+    function refreshCoach(){
+        const bar=el('coachBar');
+        bar.hidden=state.mode==='exam';
+        if(bar.hidden)return;
+        const btn=el('coachSwitch');
+        btn.dataset.on=coachOn?'yes':'';
+        btn.textContent=coachOn?'Скрыть подсказки':'? Включить подсказки';
+        el('coachMore').hidden=el('coachLine').hidden=!coachOn;
+        if(!coachOn)return;
+        const b=getActiveBox();
+        let msg;
+        if(state.phase==='showdown')msg='Сравните итог на каждом месте. «Следующая раздача» сохранит настройки стола.';
+        else if(state.phase==='draw_pending')msg='Все сделали первый ход. Нажмите «Раздать карты», чтобы выдать обмены и шестые карты.';
+        else if(!b)msg='Откройте настройки партии и выберите хотя бы одно место.';
+        else if(role(b)!=='human')msg='Сейчас ходит бот. Дождитесь своей очереди.';
+        else if(state.phase==='buy_dealer_stage')msg='У дилера нет игры. Можно забрать +1 A или заплатить 1 A за попытку дать ему игру. Дилер может вас обыграть.';
+        else if(b.hasExchangedOrBought||b.cards.length===6)msg='Повторного обмена нет. Нажмите «Бет», чтобы сыграть, или «Сбросить», чтобы выйти без новой ставки.';
+        else if(b.selectedCardIndices.size)msg='Карт на замену — '+b.selectedCardIndices.size+'. Повторный клик снимает выбор. Нажмите «Обменять» за 1 A. Новые карты выдаются после первого круга.';
+        else if(maxSwap())msg='В боксе № '+(b.index+1)+' нажмите на карты, которые хотите отдать. Тогда станет доступен обмен. Чтобы оставить руку и играть, нажмите «Бет».';
+        else msg='Обмен недоступен. «Бет» добавляет 2 A к ставке, «Сбросить» завершает игру на этом месте.';
+        el('coachLine').textContent=msg;
+    }
     function renderActionButtons() {
         const promptEl = document.getElementById('turn-prompt');
         const btnWrap = document.getElementById('action-buttons');
