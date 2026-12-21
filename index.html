@@ -545,6 +545,8 @@
         .ev-cards b {background:#f8fafc;color:#101e31;font:700 18px/1.15 "Segoe UI",sans-serif;border-radius:5px;padding:5px 6px;min-width:34px;text-align:center}
         .ev-cards b.red-suit {color:#b41837}
         .ev-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px}
+        .ev-row .ev-cards b{font-size:15px;padding:2px 4px;min-width:26px}
+        .ev-row .ev-cards{gap:3px}
         .ev-row+.ev-row {border-top:1px solid #203249}
         .ev-row strong {white-space:nowrap;font-size:17px}
         .ev-row.winner {color:#80efc8;background:#143536;border-radius:7px;font-weight:650}
@@ -1413,6 +1415,8 @@
             evFold, evBet, evBuy6, allExchanges, bestExchange,
             six,rate:cont.rate,insurance:cont.insurance,bonus:cont.bonus,
             dealerNoGameProb: cont.noGame,
+            betOdds:dealerOdds(rows,[],evaluateRussianHand(box.cards).primary.score),
+            dealerCount:combCount(deck.length,4),
             actions, bestAction: actions[0]
         };
     }
@@ -2107,7 +2111,7 @@
             grade: gradeObj.grade,
             badgeClass: gradeObj.badge,
             gradeLabel: gradeObj.label,
-            whyText: `Открыта ${dealerUpStr}. ${data.actions.map(a=>a.label+' '+formatEV(a.ev)).join(' · ')}. Разница с лучшим вариантом ${loss.toFixed(2)} A. В оценке бета страховка даёт ${data.insurance.toFixed(2)} A, возможность докупа — ${data.bonus.toFixed(2)} A.`
+            whyText: `Открыта ${dealerUpStr}. ${data.betOdds?`При бете из ${data.dealerCount} вариантов дилера без игры ${(100*data.betOdds.noGame).toFixed(2)} %, выигрыш ${(100*data.betOdds.w).toFixed(2)} %, проигрыш ${(100*data.betOdds.l).toFixed(2)} %. `:""} ${data.actions.map(a=>a.label+' '+formatEV(a.ev)).join(' · ')}. Разница с лучшим вариантом ${loss.toFixed(2)} A. В оценке бета страховка даёт ${data.insurance.toFixed(2)} A, возможность докупа — ${data.bonus.toFixed(2)} A.`
         });
 
         // Выполнение хода
@@ -2806,9 +2810,17 @@
         const move=title+(best.type==='exchange'?faces(best):'');
         const uncertain=gap<=Math.max(.04,d.actions.slice(0,2).some(a=>a.type==='exchange')?2*(d.bestExchange?.se||0):0);
         const compare=uncertain?'Близкие оценки · разница '+money(gap):'Преимущество над вторым ходом · '+money(gap);
-        const ranking=d.actions.map((a,i)=>row(names[a.type],(a.type==='exchange'&&d.bestExchange.se?'≈ ':'')+money(a.ev),!i)).join('');
+        const ranking=d.actions.map((a,i)=>row(names[a.type]+(a.type==='exchange'?' '+faces(d.bestExchange):''),(a.type==='exchange'&&d.bestExchange.se?'≈ ':'')+money(a.ev),!i)).join('');
         const top=d.allExchanges.length?more('Лучшие обмены',d.allExchanges.slice(0,3).map((x,i)=>row(faces(x),money(x.ev),!i)).join('')):'';
-        const explanation=more('Как читать EV',
+        const pct=v=>(100*v).toFixed(2).replace('.',',')+' %';
+        const odds=d.betOdds;
+        const breakdown=odds?'<p>Бет с текущей рукой · '+d.dealerCount.toLocaleString('ru-RU')+' вариантов дилера. Итог учитывает цену обмена или шестой карты, до страховки и докупа.</p>'+
+            row('У дилера нет игры · '+money(1-box.exchangePaid),pct(odds.noGame))+
+            row('Выигрыш · '+money(winPay(evaluateRussianHand(box.cards))-box.exchangePaid),pct(odds.w))+
+            row('Проигрыш · '+money(-3-box.exchangePaid),pct(odds.l))+
+            row('Ничья · '+money(-box.exchangePaid),pct(Math.max(0,1-odds.noGame-odds.w-odds.l)))+
+            row('Бет относительно фолда',money(d.evBet-d.evFold)):'';
+        const explanation=more('Как читать EV',breakdown+
             '<p>EV — средний результат хода в анте. Чем выше, тем лучше. Если все значения отрицательные, лучший ход в среднем теряет меньше остальных.</p>'+
             row('Вклад страховки',money(d.insurance))+row('Вклад докупа',money(d.bonus))+
             '<p class="ev-caption">Бет учитывает оптимальную страховку и возможность докупа. До трёх карт включительно перебираются все доборы. Для каждого учитываются все допустимые исходные руки дилера с учётом известных карт. При заказе 4–5 карт возможна выборка до 8 192 доборов. До вскрытия ценность докупа оценивается по выборке рук без игры. После вскрытия докуп рассчитывается полным перебором.</p>');
