@@ -647,7 +647,13 @@
 #coachHelp strong,#coachHelp h2{color:#87efe1}
 #coachHelp h2{margin:0;font-size:21px}
 </style>
-</head>
+<style>
+.history-ev{font:15px/1.45 system-ui;color:#e2e8f0;margin:10px 0}
+.history-ev>div{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:8px;padding:7px;background:#102438;border-radius:6px;margin:3px 0}
+.history-ev>div:nth-child(2){color:#84f1d0;background:#103431}
+.history-ev b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.history-ev>div{grid-template-columns:1fr auto}.history-ev>div>:first-child{grid-column:1/-1}}
+</style></head>
 <body>
 
     <!-- ==================== 1. AUTH SCREEN ==================== -->
@@ -2111,7 +2117,8 @@
             grade: gradeObj.grade,
             badgeClass: gradeObj.badge,
             gradeLabel: gradeObj.label,
-            whyText: `Открыта ${dealerUpStr}. ${data.betOdds?`При бете из ${data.dealerCount} вариантов дилера без игры ${(100*data.betOdds.noGame).toFixed(2)} %, выигрыш ${(100*data.betOdds.w).toFixed(2)} %, проигрыш ${(100*data.betOdds.l).toFixed(2)} %. `:""} ${data.actions.map(a=>a.label+' '+formatEV(a.ev)).join(' · ')}. Разница с лучшим вариантом ${loss.toFixed(2)} A. В оценке бета страховка даёт ${data.insurance.toFixed(2)} A, возможность докупа — ${data.bonus.toFixed(2)} A.`
+            alternatives:data.actions.filter(a=>a!==data.bestAction && (a.type!==actionType || (a.type==="exchange" && a.ev!==chosenEV))).map(({label,ev})=>({label,ev})),
+            whyText: `Открыта ${dealerUpStr}. ${data.betOdds?`При бете из ${data.dealerCount} вариантов дилера без игры ${(100*data.betOdds.noGame).toFixed(2)} %, выигрыш ${(100*data.betOdds.w).toFixed(2)} %, проигрыш ${(100*data.betOdds.l).toFixed(2)} %. `:""} В оценке бета страховка даёт ${data.insurance.toFixed(2)} A, возможность докупа — ${data.bonus.toFixed(2)} A.`
         });
 
         // Выполнение хода
@@ -2859,6 +2866,7 @@
     }
 
     function renderHistoryModal() {
+        const precise=(v,n=4)=>v.toFixed(n).replace('.',',').replace('-','−');
         const el = document.getElementById('history-list');
         if (state.history.length === 0) {
             el.innerHTML = '<p style="color:#94a3b8;">Пока нет сыгранных решений.</p>';
@@ -2870,11 +2878,17 @@
                     <strong>Раздача #${item.handNumber || 1} • ${item.stage} • Карты: <span class="mono">${item.cards}</span> (Дилер: ${item.dealerUp})</strong>
                     <span class="${item.badgeClass}">${item.gradeLabel}</span>
                 </div>
-                <div style="font-size:13px; color:#cbd5e1;">
-                    Ваш ход: <strong>${item.chosenLabel}</strong> (<span class="mono">${formatEV(item.chosenEV)}</span>) •
-                    Лучший ход: <strong>${item.bestLabel}</strong> (<span class="mono">${formatEV(item.bestEV)}</span>)
+                <div class="history-ev">
+                    <div><span>Ваш ход</span><strong>${item.chosenLabel}</strong><b>${precise(item.chosenEV)} A</b></div>
+                    <div><span>Лучший ход</span><strong>${item.bestLabel}</strong><b>${precise(item.bestEV)} A</b></div>
+                    <div><span>Потеря EV</span><span>${precise(item.bestEV)} − (${precise(item.chosenEV)}) ≈</span><b>${precise(Math.max(0,item.bestEV-item.chosenEV),2)} A</b></div>
                 </div>
-                <div style="font-size:12.5px; color:#94a3b8; margin-top:4px;">${item.whyText}</div>
+                <details style="font-size:14px;color:#cbd5e1;line-height:1.55">
+                    <summary style="cursor:pointer">Подробности решения</summary>
+                    <p>Потеря EV считается до округления. До 0,04 A включительно — оптимально, до 0,25 A включительно — неточность, выше — ошибка.</p>
+                    ${item.alternatives?.length?'<strong>Другие варианты</strong>'+item.alternatives.map(x=>'<div class="ev-row"><span>'+x.label+'</span><strong>'+precise(x.ev)+' A</strong></div>').join(''):''}
+                    <div>${item.whyText}</div>
+                </details>
             </div>
         `).join('');
     }
