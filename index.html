@@ -862,11 +862,11 @@
                 <p><strong>Порядок игры.</strong> Сначала каждый бокс выбирает бет, фолд, обмен или шестую карту. После первого круга нажмите «Раздать карты». Дилер выдаст их в порядке очереди стола. На втором круге получившие карты боксы выбирают бет или фолд без повторного обмена. Затем открывается дилер.</p>
             <p><strong>1. Базовые ставки:</strong> Каждый активный бокс ставит <strong>Анте (1 A)</strong>. Если вы сделали обмен или купили 6-ю карту (<strong>+1 A</strong>), а затем сбросили, суммарная потеря по боксу составляет <strong>−2.00 A</strong> (1 A Анте + 1 A за обмен).</p>
                 <p><strong>2. Квалификация дилера:</strong> У дилера «есть игра», если его комбинация не младше <strong>Туз-Король (AK)</strong>.</p>
-                <p><strong>3. Докуп игры дилеру (за 1 A):</strong> Если у дилера «Нет игры», а у вас есть оплачиваемая комбинация (обычно от Сета/Стрита и выше), вы можете за <strong>1 A</strong> заменить старшую карту дилера из колоды. Если у дилера соберётся игра младше вашей — вы получите выплату по таблице за Бет вместо 1 A по Анте; если у дилера снова «Нет игры» — Анте не оплачивается (0 A, минус 1 A за докуп); если дилер переедет вашу руку — вы проиграете Анте + Бет + 1 A за докуп.</p>
+                <p><strong>3. Докуп игры дилеру за 1 A.</strong> По умолчанию доступен от пары. Вместо гарантированного +1 A меняется старшая карта. Если ранг совпал и игры нет, замена бесплатно повторяется один раз. Если игры снова нет, анте и бет возвращаются, цена докупа теряется. Ранее оплаченный обмен или шестая карта не возвращаются. Условия можно изменить в настройках партии.</p>
                 <p><strong>4. Страховка.</strong> Оплата 1 к 1 при отсутствии игры до докупа. Возврат при ничьей или поражении и предел ставки зависят от выбранных настроек.</p>
                 <p>При двойной выплате вторая комбинация должна использовать новую значащую карту. Кикеры не считаются. На пяти картах дополнительно оплачивается только АК. Для сравнения с дилером берётся сильнейшая рука. В настройках можно включить оплату анте при победе и один бесплатный повтор замены при том же ранге без игры.</p>
                 <p>Тёмный бокс автоматически ставит бет до просмотра, без обмена и докупа. Бот EV следует подсказке, осторожный бот выбирает между бетом и фолдом. Балансы ведутся в анте. Цена анте переводит результат в фишки по текущему курсу. Повтор и отмена откатывают статистику.</p>
-                <p><strong>5. Таблица выплат по Бету (2 A):</strong> Роял-флеш 100:1, Стрит-флеш 50:1, Каре 20:1, Фулл-хаус 7:1, Флеш 5:1, Стрит 4:1, Сет 3:1, Две пары 2:1, Пара / AK 1:1.</p>
+                <p><strong>5. Выплаты по бету по умолчанию:</strong> Роял-флеш 100:1, Стрит-флеш 50:1, Каре 20:1, Фулл-хаус 7:1, три пары 3:1, две пары + АК 3:1, Флеш 5:1, Стрит 4:1, Сет 3:1, Две пары 2:1, Пара / AK 1:1.</p>
             </div>
         </div>
     </div>
@@ -961,12 +961,19 @@
 <label>Порядок хода<select id="order"><option value="next">По очереди →</option><option value="back">В обратном порядке</option><option value="rotate">Смена первого каждую сдачу</option><option value="random">Случайный</option><option value="free">Выбираю сам</option></select></label>
 <label>Максимум карт на обмен<select id="limit"></select></label>
 <label>Шестая карта<select id="six"><option value="1">Разрешена</option><option value="0">Нет</option></select></label>
-<label>Докуп дилеру<select id="buy"><option value="1">От АК</option><option value="4">От сета</option><option value="5">От стрита</option><option value="11">Нет</option></select></label>
+<button type="button" class="btn btn-primary" onclick="applyTableRules()">Три пары 3:1 · докуп от пары</button>
+<p id="presetNote" style="width:100%;color:#9eeadf" role="status">Кнопка выставит выплаты и правила докупа. Состав игроков сохранится.</p>
+<label>Докуп дилеру<select id="buy"><option value="1">От АК</option><option value="2">От пары</option><option value="3">От двух пар</option><option value="4">От сета</option><option value="5">От стрита</option><option value="11">Нет</option></select></label>
 <label>Страховка<select id="cover"><option value="5">От стрита</option><option value="4">От сета</option><option value="0">Нет</option></select></label>
 <label>Подсказки EV<select id="tips"><option value="1">Показывать</option><option value="0">Скрыть</option></select></label>
 <label>Выплаты<select id="double"><option value="1">До двух комбинаций</option><option value="0">Только старшая</option></select></label>
+<label>Три пары<select id="triple"><option value="3">3:1</option><option value="4">4:1</option><option value="2">2:1</option></select></label>
+<label>Две пары + АК<select id="pairAK"><option value="3">3:1</option><option value="2">2:1</option></select></label>
+<label>Фулл-хаус<select id="fullPay"><option value="7">7:1</option><option value="6">6:1</option><option value="8">8:1</option><option value="9">9:1</option><option value="10">10:1</option></select></label>
+<label>Замена у дилера<select id="lowCard"><option value="0">Старшая карта</option><option value="1">Младшая карта</option></select></label>
+<label>После докупа снова нет игры<select id="refundBuy"><option value="0">Потерять цену докупа</option><option value="1">Вернуть цену докупа</option></select></label>
 <label>Анте при победе над игрой<select id="ante"><option value="0">Возврат</option><option value="1">Оплата 1 к 1</option></select></label>
-<label>Совпал ранг при докупе<select id="retry"><option value="1">Повторить один раз без игры</option><option value="0">Оставить карту</option></select></label>
+<label>Совпал ранг при докупе<select id="retry"><option value="1">Один бесплатный повтор без игры</option><option value="0">Оставить карту</option></select></label>
 <label>Страховка при ничьей или поражении<select id="returnIns"><option value="1">Возвращать</option><option value="0">Списывать</option></select></label>
 <label>Предел страховки<select id="insCap"><option value="2">Вся выплата по бету</option><option value="1">Половина выплаты</option></select></label>
 <label>Цена анте в фишках<select id="unit"><option>1</option><option>5</option><option>10</option><option>25</option><option>50</option><option>100</option><option>500</option></select></label>
@@ -1207,7 +1214,12 @@
                 second={rank:1,name:HAND_NAMES[1],payout:1};
             }
         }
-        return {primary,second,totalPayout:primary.payout+(second?.payout||0)};
+        const pay=e=>e.rank===7?(rules.fullPay??7):e.payout;
+        const threePairs=primary.rank===3 && second?.rank===3;
+        let totalPayout=pay(primary)+(second?pay(second):0);
+        if(threePairs)totalPayout=rules.triple??3;
+        else if(primary.rank===3 && second?.rank===1)totalPayout=rules.pairAK??3;
+        return {primary,second,threePairs,totalPayout};
     }
     function winPay(p){return rules.ante+2*p.totalPayout;}
     function insLimit(p){return p.totalPayout*rules.insCap;}
@@ -1258,6 +1270,11 @@
     // EV бета (2 A) для руки; sunk = Анте + уже уплаченный обмен
     // Each index bucket records all four-card dealer completions that contain
     // the key. Sorted scores allow exact removal of card overlaps by inclusion-exclusion.
+    function dealerSwapIndex(hand){
+        let j=0;
+        for(let i=1;i<hand.length;i++)if(rules.lowCard?hand[i].rank<hand[j].rank:hand[i].rank>hand[j].rank)j=i;
+        return j;
+    }
     function dealerIndex(up,deck,withDraws,fullBuy=false){
         const groups=new Map(), misses=[];
         function push(key,v){
@@ -1287,7 +1304,7 @@
             const j=i+Math.floor(rng()*(misses.length-i));
             [misses[i],misses[j]]=[misses[j],misses[i]];
             const four=misses[i],hand=[up,...four];
-            const top=hand.reduce((a,b)=>a.rank>b.rank?a:b);
+            const top=hand[dealerSwapIndex(hand)];
             const rest=hand.filter(c=>c!==top);
             const alts=new Float64Array(deck.length),scores=[];
             let again=0,lo=0,hi=0;
@@ -1338,19 +1355,20 @@
         let gain=0,n=0,low=0,high=0;
         const m=idx.size-4-draw.length;
         // Buying costs 1 A and also gives up the guaranteed 1 A.
-        if(p.primary.rank>=rules.buy && paid>2 && noGame && m>0){
+        if(p.primary.rank>=rules.buy && (paid>2 || rules.refundBuy) && noGame && m>0){
             for(const c of draw){if(c.n<26)low|=1<<c.n;else high|=1<<(c.n-26);}
             for(const r of idx.buy){
                 if((r.lo&low)||(r.hi&high))continue;
                 n++;
-                let repeats=r.again;
+                let repeats=r.again,qualified=r.scores.length;
                 let sum=lowerBound(r.scores,score)*paid-3*(r.scores.length-upperBound(r.scores,score));
                 for(let j=0;j<draw.length;j++){
                     const v=r.alts[draw[j].n];
                     if(v===-1)repeats--;
-                    else if(v>0)sum-=v<score?paid:v>score?-3:0;
+                    else if(v>0){qualified--;sum-=v<score?paid:v>score?-3:0;}
                 }
-                gain+=Math.max(0,sum/m*(1+(m>1?repeats/(m-1):0))-2);
+                const factor=(1+(m>1?repeats/(m-1):0))/m;
+                gain+=Math.max(0,sum*factor+(rules.refundBuy?1-qualified*factor:0)-2);
             }
         }
         const bonus=n?gain/n*noGame:0;
@@ -1433,8 +1451,7 @@
         const extra = box.exchangePaid;
         const evNoBuy = 1.0 - extra;   // страховка одинакова в обеих ветках — на разницу не влияет
 
-        let hi = 0;
-        for (let i = 1; i < dealerCards.length; i++) if (dealerCards[i].rank > dealerCards[hi].rank) hi = i;
+        const hi=dealerSwapIndex(dealerCards);
         const replacedCard = dealerCards[hi];
         const kept4 = dealerCards.filter((_, i) => i !== hi);
 
@@ -1444,7 +1461,7 @@
 
         let sum = 0, stillNG = 0, lose = 0, win = 0;
         function add(d,w){
-            if(!d.rank){stillNG+=w;sum-=totalExtra*w;}
+            if(!d.rank){stillNG+=w;sum-=(totalExtra-(rules.refundBuy||0))*w;}
             else if(pEval.primary.score>d.score){lose+=w;sum+=(winPay(pEval)-totalExtra)*w;}
             else if(pEval.primary.score<d.score){win+=w;sum-=(3+totalExtra)*w;}
             else sum-=totalExtra*w;
@@ -1594,7 +1611,7 @@
 
     initBoxes();
     const el = id => document.getElementById(id);
-    const defaults = {seats:3,view:'all',order:'next',limit:5,six:1,buy:1,cover:5,tips:1,double:1,ante:0,retry:1,returnIns:1,insCap:2,unit:1};
+    const defaults = {seats:3,view:'all',order:'next',limit:5,six:1,buy:2,triple:3,pairAK:3,fullPay:7,lowCard:0,refundBuy:0,cover:5,tips:1,double:1,ante:0,retry:1,returnIns:1,insCap:2,unit:1};
     let rules = {...defaults}, queue = [], rotation = 0, undo = [];
     const engineText=document.currentScript.textContent;
     const engine=engineText.slice(engineText.indexOf('const SUITS ='),engineText.indexOf('function rebuildBuilderDeck'));
@@ -1720,9 +1737,14 @@
         el('limit').add(new Option(i || 'Нет',i));
     }
     function preferences() {
-        try { return JSON.parse(localStorage.getItem('rp.party.v1')) || {}; } catch { return {}; }
+        try { const p=JSON.parse(localStorage.getItem('rp.party.v1'))||{};if(p.triple==null && p.buy===1)p.buy=2;return p; } catch { return {}; }
     }
+    window.applyTableRules=function(){
+        for(const k of ['double','buy','triple','pairAK','fullPay','lowCard','retry','refundBuy'])el(k).value=defaults[k];
+        el('presetNote').textContent='Выбраны три пары и две пары + АК по 3:1, фулл-хаус 7:1. Докуп от пары, замена старшей, один бесплатный повтор при совпадении ранга без игры. При повторном отсутствии игры цена докупа не возвращается. Применится со следующей раздачи.';
+    };
     window.configureParty = function() {
+        el('presetNote').textContent='Кнопка выставит выплаты и правила докупа. При оплате только старшей руки оба варианта двух пар оплачиваются 2:1.';
         const saved = {...rules,seats:activeSeats().length};
         for(const k of Object.keys(defaults)) {
             const field = el(k);
@@ -1735,6 +1757,10 @@
         el('partyInfo').textContent = (builder ? 'В редакторе видны все руки. ' : 'Один экран. В закрытой игре передавайте устройство после каждого хода. ') +
             'Настройки сохраняются в браузере. Новая сдача заменит текущую. Резерв дилера ограничивает обмен в конце колоды.';
         updateSeats();        el('party').showModal();
+    };
+    el('partyForm').onchange=e=>{
+        if(['double','buy','triple','pairAK','fullPay','lowCard','retry','refundBuy'].includes(e.target.id))
+            el('presetNote').textContent=el('double').value==='0'?'Оплачивается только старшая рука. Три пары и две пары + АК дают 2:1.':'Выбраны свои условия. Новая раздача сохранит их в браузере.';
     };
     el('partyForm').onsubmit = e => {
         e.preventDefault();
@@ -2201,7 +2227,7 @@
             grade: gradeObj.grade,
             badgeClass: gradeObj.badge,
             gradeLabel: gradeObj.label,
-            whyText: `У дилера «Нет игры», меняется старшая карта ${bd.replacedCard.label}. Шанс, что дилер соберёт игру младше вашей: ${(bd.probQualifyAndLose * 100).toFixed(0)}%, снова «Нет игры»: ${(bd.probStillNoGame * 100).toFixed(0)}%, выиграет у вас: ${(bd.probQualifyAndWin * 100).toFixed(0)}%, ничья: ${(bd.probTie*100).toFixed(0)}%.`
+            whyText: `У дилера «Нет игры», меняется карта ${bd.replacedCard.label}. Шанс, что дилер соберёт игру младше вашей: ${(bd.probQualifyAndLose * 100).toFixed(0)}%, снова «Нет игры»: ${(bd.probStillNoGame * 100).toFixed(0)}%, выиграет у вас: ${(bd.probQualifyAndWin * 100).toFixed(0)}%, ничья: ${(bd.probTie*100).toFixed(0)}%.`
         });
 
         box.boughtDealerGame = wantBuy;
@@ -2234,12 +2260,7 @@
         let replacedCardLabel = '';
 
         if (initialDealerEval.rank === 0 && anyBoughtDealer) {
-            let highestIdx = 0;
-            for (let i = 1; i < finalDealerCards.length; i++) {
-                if (finalDealerCards[i].rank > finalDealerCards[highestIdx].rank) {
-                    highestIdx = i;
-                }
-            }
+            const highestIdx=dealerSwapIndex(finalDealerCards);
             replacedCardLabel = finalDealerCards[highestIdx].label;
             finalDealerCards[highestIdx] = state.deck.pop();
             if(rules.retry && finalDealerCards[highestIdx].rank===state.dealerCards[highestIdx].rank && !evaluate5Cards(finalDealerCards).rank && state.deck.length){
@@ -2283,6 +2304,7 @@
                 if (finalDealerEval.rank === 0) {
                     // После докупа у дилера снова «Нет игры»: Анте не оплачивается, игрок теряет обмен и 1 A за докуп
                     netDelta -= extraCosts;
+                    if(rules.refundBuy){netDelta+=1;notes.push("Цена докупа возвращена +1 A");}
                     notes.push(`После докупа (${replacedCardLabel}) снова «Нет игры» (0 A)`);
                 } else if (pEval.primary.score > finalDealerEval.score) {
                     const winAmt=winPay(pEval);
@@ -2635,7 +2657,7 @@
                 const pEval = evaluateRussianHand(box.cards);
                 const badge = document.createElement('div');
                 badge.className = 'box-hand-badge';
-                badge.textContent = box.pending?'Ожидание выдачи':`${pEval.primary.name}${pEval.second?' + '+pEval.second.name:''}${pEval.totalPayout > 0 ? ` (${pEval.totalPayout}:1)` : ''}`;
+                badge.textContent = box.pending?'Ожидание выдачи':`${pEval.threePairs?'Три пары':pEval.primary.name+(pEval.second?' + '+pEval.second.name:'')}${pEval.totalPayout > 0 ? ` (${pEval.totalPayout}:1)` : ''}`;
                 slot.appendChild(badge);
 
                 const invested = box.antePaid + box.exchangePaid + box.buyDealerPaid + (box.status === 'bet' || box.status === 'done' ? 2.0 : 0);
@@ -2858,7 +2880,7 @@
             const d = box.evData;
             renderAdvice(d,box,strip);
         } else if (state.phase === 'buy_dealer_stage' && box && box.buyDealerData) {
-            strip.innerHTML = `Этап докупа игры дилеру: сравните гарантированный выигрыш по Анте с математическим ожиданием замены старшей карты дилера.`;
+            strip.innerHTML = `Этап докупа игры дилеру: сравните гарантированный выигрыш по Анте с математическим ожиданием замены карты дилера.`;
         } else if (state.phase === 'showdown') {
             const priced=state.boxes.filter(b=>b.enabled&&Number.isFinite(b.openEV));
             strip.textContent='Раздача завершена. Сумма оценок первых решений: '+formatEV(priced.reduce((s,b)=>s+b.openEV,0))+' ('+priced.length+' из '+queue.length+' боксов). Тёмные боксы исключены. Оценки предполагают оптимальные последующие решения каждого бокса.';
