@@ -695,16 +695,13 @@
         <div class="menu-header">
             <h1 class="menu-title">Русский Покер — EV Тренажёр</h1>
             <p style="color:#64748b; font-size:12px; margin-bottom:8px;">Версия v5.1 · настройки партии · конструктор раздач</p>
-            <p class="menu-subtitle">
-                Впервые за столом? Играйте против дилера. Бокс — это место игрока за столом.<br>
-                <button class="coachStart" style="margin-top:12px" onclick="setCoach(true);startMode('hints')">Начать свободную игру с подсказками →</button>
-            </p>
+            
         </div>
 
         <div class="mode-grid">
             <div class="mode-card" onclick="startMode('hints')">
                 <div class="mode-icon">🎯</div>
-                <div class="mode-name">Свободный режим</div>
+                <div class="mode-name">Свободная игра</div>
                 <div class="mode-desc">
 Настройте видимость рук, порядок ходов и правила стола. Играйте на одном экране с подсказками EV или без них.
                 </div>
@@ -971,7 +968,7 @@
 <div class="partyRow" id="tableOptions" style="width:100%"><label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option><option value="custom">По боксам</option></select></label>
 <label>Порядок хода<select id="order"><option value="next">По очереди →</option><option value="back">В обратном порядке</option><option value="rotate">Смена первого каждую сдачу</option><option value="random">Случайный</option><option value="free">Выбираю сам</option></select></label>
 </div>
-<div id="participants" style="width:100%"><h3>Участники</h3><div id="players"></div></div>
+<div id="participants" style="width:100%"><h3>Участники</h3><div id="players"></div><label style="display:block;padding:12px;background:#103347;border-radius:10px;cursor:pointer"><input id="learnMode" type="checkbox" style="width:18px;height:18px;vertical-align:middle;accent-color:#14b8a6"> <strong style="color:#efffff;font-size:15px">Обучение для новичков</strong><span style="display:block;margin-top:5px;color:#cbe9ff;font-size:14px">Объясняет кнопки и каждый этап раздачи. Подсказки EV настраиваются отдельно.</span></label></div>
 <details id="partyAdvanced" style="width:100%"><summary style="cursor:pointer;color:#90d7ff;font-weight:700;padding:10px 0">Правила, выплаты и подсказки</summary><div class="partyRow"><label>Максимум карт на обмен<select id="limit"></select></label>
 <label>Шестая карта<select id="six"><option value="1">Разрешена</option><option value="0">Нет</option></select></label>
 <button type="button" class="btn btn-primary" onclick="applyTableRules()">Три пары 3:1 · докуп от пары</button>
@@ -1779,6 +1776,7 @@
         el('partyTitle').textContent=builder?'Конструктор раздач':exam?'Экзамен':'Свободная игра';
         el('seatHint').textContent=exam?'Все места играют без подсказок.':builder?'Каждому месту можно задать свои карты.':'Каждый бокс — одно место. Выберите для него человека или бота.';
         el('participants').hidden=builder||exam;
+        el('learnMode').checked=coachOn;
         el('tableOptions').hidden=exam;
         el('partyAdvanced').hidden=exam;
         el('partyAdvanced').open=false;
@@ -1795,6 +1793,7 @@
         for(const k of Object.keys(defaults)) rules[k] = typeof defaults[k]==='number' ? +el(k).value : el(k).value;
         const selected=selectedSeats();
         el('party').close();if(!inMenu)abandonRound();
+        if(state.mode==='hints')window.setCoach(el('learnMode').checked);
         state.boxes.forEach(b=>b.enabled=selected.includes(b.index));
         saveTable();
         rotation=0;
