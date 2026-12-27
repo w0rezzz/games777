@@ -653,6 +653,15 @@
 .history-ev>div:nth-child(2){color:#84f1d0;background:#103431}
 .history-ev b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.history-ev>div{grid-template-columns:1fr auto}.history-ev>div>:first-child{grid-column:1/-1}}
+</style><style>
+#seatChoices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 6px}
+#seatChoices button{font-size:18px;padding:9px 0}
+#seatChoices [aria-pressed=true]{background:#0875d7;border-color:#76ccff;color:white}
+#party [hidden]{display:none!important}
+#party #seatHint{font-size:14px;color:#c3dfec}
+#party select{font-size:15px}
+#players .partyRow{flex-wrap:nowrap}
+#players label{min-width:0}
 </style></head>
 <body>
 
@@ -954,12 +963,16 @@
 <form method="dialog"><button class="coachStart">Вернуться к игре</button></form>
 </dialog>
 <dialog id="party"><form id="partyForm">
-<h2>Настройки партии</h2>
-<p style="width:100%;font-size:15px;line-height:1.45;color:#cbe9ff">Для игры с ботом выберите 2 бокса. Ниже в «Участниках» оставьте себе № 1, а для № 2 выберите бота. Для пяти мест выберите 5 боксов.</p>
-<label>Боксы<select id="seats"></select></label>
-<label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option><option value="custom">По боксам</option></select></label>
+<h2 id="partyTitle">Настройки партии</h2>
+<div style="width:100%"><strong>Сколько игроков за столом?</strong>
+<select id="seats" style="display:none"></select>
+<div id="seatChoices" role="group" aria-label="Количество игроков"><button type="button" class="btn" data-count="1">1</button><button type="button" class="btn" data-count="2">2</button><button type="button" class="btn" data-count="3">3</button><button type="button" class="btn" data-count="4">4</button><button type="button" class="btn" data-count="5">5</button></div>
+<p id="seatHint"></p></div>
+<div class="partyRow" id="tableOptions" style="width:100%"><label>Чужие карты<select id="view"><option value="all">Видны всем</option><option value="own">Только своя рука</option><option value="custom">По боксам</option></select></label>
 <label>Порядок хода<select id="order"><option value="next">По очереди →</option><option value="back">В обратном порядке</option><option value="rotate">Смена первого каждую сдачу</option><option value="random">Случайный</option><option value="free">Выбираю сам</option></select></label>
-<label>Максимум карт на обмен<select id="limit"></select></label>
+</div>
+<div id="participants" style="width:100%"><h3>Участники</h3><div id="players"></div></div>
+<details id="partyAdvanced" style="width:100%"><summary style="cursor:pointer;color:#90d7ff;font-weight:700;padding:10px 0">Правила, выплаты и подсказки</summary><div class="partyRow"><label>Максимум карт на обмен<select id="limit"></select></label>
 <label>Шестая карта<select id="six"><option value="1">Разрешена</option><option value="0">Нет</option></select></label>
 <button type="button" class="btn btn-primary" onclick="applyTableRules()">Три пары 3:1 · докуп от пары</button>
 <p id="presetNote" style="width:100%;color:#9eeadf" role="status">Кнопка выставит выплаты и правила докупа. Состав игроков сохранится.</p>
@@ -977,10 +990,9 @@
 <label>Страховка при ничьей или поражении<select id="returnIns"><option value="1">Возвращать</option><option value="0">Списывать</option></select></label>
 <label>Предел страховки<select id="insCap"><option value="2">Вся выплата по бету</option><option value="1">Половина выплаты</option></select></label>
 <label>Цена анте в фишках<select id="unit"><option>1</option><option>5</option><option>10</option><option>25</option><option>50</option><option>100</option><option>500</option></select></label>
-<h3 style="width:100%">Участники · свободная игра</h3>
-<p style="width:100%;font-size:15px;line-height:1.45;color:#cbe9ff">Чтобы настроить видимость отдельно для каждого места, выберите «Чужие карты → По боксам» выше.</p><div id="players" style="width:100%"></div>
+</div></details>
 <p id="partyInfo"></p>
-<button class="btn btn-emerald">Начать новую раздачу</button><button type="button" class="btn" onclick="this.closest('dialog').close()">Отмена</button>
+<div class="partyRow" style="position:sticky;bottom:0;background:#101d31;width:100%;padding:10px 0"><button id="partyStart" type="submit" class="btn btn-emerald">Начать игру</button><button type="button" class="btn" onclick="this.closest('dialog').close()">Отмена</button></div>
 </form></dialog>
 <dialog id="pass" oncancel="event.preventDefault()"><form method="dialog"><strong id="nextSeat"></strong><button class="btn btn-emerald">Показать руку</button></form></dialog>
 <script>
@@ -1641,11 +1653,18 @@
     }
     function updateSeats(){
         const selected=selectedSeats();
+        for(const btn of el('seatChoices').children)btn.setAttribute('aria-pressed',String(+btn.dataset.count===selected.length));
         Array.from(el('players').children).forEach((row,i)=>{
             row.style.display=state.mode==='builder'||!selected.includes(i)?'none':'flex';
+            el('show'+i).parentElement.hidden=el('view').value!=='custom';
             el('show'+i).disabled=el('view').value!=='custom';
         });
     }
+    el('seatChoices').onclick=e=>{
+        if(!e.target.dataset.count)return;
+        el('seats').value=e.target.dataset.count;
+        updateSeats();
+    };
     el('view').onchange=el('seats').onchange=updateSeats;
     let locks=new Set(),motion=false;
     function cancelWork(){
@@ -1756,7 +1775,16 @@
         if(builder) el('view').value='all';
         el('partyInfo').textContent = (builder ? 'В редакторе видны все руки. ' : 'Один экран. В закрытой игре передавайте устройство после каждого хода. ') +
             'Настройки сохраняются в браузере. Новая сдача заменит текущую. Резерв дилера ограничивает обмен в конце колоды.';
-        updateSeats();        el('party').showModal();
+        const exam=state.mode==='exam';
+        el('partyTitle').textContent=builder?'Конструктор раздач':exam?'Экзамен':'Свободная игра';
+        el('seatHint').textContent=exam?'Все места играют без подсказок.':builder?'Каждому месту можно задать свои карты.':'Каждый бокс — одно место. Выберите для него человека или бота.';
+        el('participants').hidden=builder||exam;
+        el('tableOptions').hidden=exam;
+        el('partyAdvanced').hidden=exam;
+        el('partyAdvanced').open=false;
+        if(inMenu)el('partyInfo').textContent=exam?'Правила экзамена фиксированы.':'Настройки сохранятся в этом браузере.';
+        el('partyStart').textContent=inMenu?(builder?'Открыть конструктор':exam?'Начать экзамен':'Начать игру'):'Начать новую раздачу';
+        updateSeats();el('party').showModal();el('party').scrollTop=0;
     };
     el('partyForm').onchange=e=>{
         if(['double','buy','triple','pairAK','fullPay','lowCard','retry','refundBuy'].includes(e.target.id))
@@ -1766,12 +1794,12 @@
         e.preventDefault();
         for(const k of Object.keys(defaults)) rules[k] = typeof defaults[k]==='number' ? +el(k).value : el(k).value;
         const selected=selectedSeats();
-        el('party').close();abandonRound();
+        el('party').close();if(!inMenu)abandonRound();
         state.boxes.forEach(b=>b.enabled=selected.includes(b.index));
         saveTable();
         rotation=0;
         applyRules();
-        if(state.mode==='builder') setupBuilderBoard(); else dealNewHand();
+        enterTable(state.mode);
     };
     function applyRules(){
         state.insMinRank=rules.cover;
@@ -1866,7 +1894,6 @@
     window.startMode = function(mode) {
         state.mode = mode;
         rules={...defaults}; rotation=0;
-        inMenu=false;
         if(mode!=='exam') {
             const saved=preferences();
             for(const k of Object.keys(defaults)){
@@ -1879,7 +1906,10 @@
         const active=mode==='exam'?null:preferences().active;
         const valid=Array.isArray(active)&&active.length===rules.seats&&new Set(active).size===rules.seats&&active.every(i=>Number.isInteger(i)&&i>=0&&i<5);
         state.boxes.forEach(b=>b.enabled=valid?active.includes(b.index):b.index<rules.seats);
-        applyRules();
+        window.configureParty();
+    };
+    function enterTable(mode){
+        inMenu=false;
         document.getElementById('menu-screen').classList.add('hidden');
         document.getElementById('game-screen').classList.remove('hidden');
 
